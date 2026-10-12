@@ -24,9 +24,6 @@ function initials(name: string): string {
   return chars.join('').toUpperCase()
 }
 
-// A dropdown directory rather than a plain "/sports" link — a stand-in for
-// the row Polymarket uses to switch between Politics/Crypto/Sports/etc. once
-// Pulse covers more than sports.
 function SportsNav() {
   const sportGroups = useLeagueDirectory()
   const pathname = useRouterState({ select: (s) => s.location.pathname })

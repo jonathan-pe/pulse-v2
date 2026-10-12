@@ -104,9 +104,7 @@ export interface PicksAnalytics {
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
-    // Fastify's JSON body parser rejects an empty body declared as JSON, so
-    // only send the content-type header when there's actually a body (POST) —
-    // not on bodyless requests like GET/DELETE.
+    // Fastify rejects an empty body declared as JSON.
     headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
     credentials: 'include',
   })

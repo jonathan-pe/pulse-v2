@@ -10,15 +10,7 @@ export interface AppOptions extends FastifyServerOptions {}
 
 const options: AppOptions = {}
 
-// Routes/plugins are registered explicitly here rather than via
-// @fastify/autoload's runtime directory scanning. Vercel's build bundles
-// only statically-imported files; nothing ever `import`s files inside
-// plugins/ or routes/ directly (autoload discovers them via fs.readdir at
-// runtime), so on Vercel they were silently missing from the deployed
-// bundle — "ENOENT: no such file or directory, scandir '.../src/plugins'".
-// fastify-cli's own local dev runner (`fastify start`) validates the plugin
-// signature by argument count and requires exactly 2 — keep the unused
-// second param even though nothing here needs it.
+// No @fastify/autoload (Vercel doesn't bundle it, see apps/api/CLAUDE.md); `fastify start` requires both params.
 const app: FastifyPluginAsync<AppOptions> = async (fastify, _opts): Promise<void> => {
   await fastify.register(sensible)
   await fastify.register(support)

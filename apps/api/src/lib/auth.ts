@@ -5,9 +5,7 @@ import { Resend } from 'resend'
 import { getDb } from '../db/index.js'
 import * as schema from '../db/schema.js'
 
-// Lazy singleton, same reasoning as getDb(): avoids evaluating
-// RESEND_API_KEY at module-import time (Resend's constructor throws
-// immediately if it's missing, which broke tests that never touch email).
+// Resend's constructor throws without RESEND_API_KEY, which would crash tests that never send email.
 let _resend: Resend | null = null
 function getResend() {
   if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY)
@@ -21,10 +19,7 @@ const OTP_SUBJECT: Record<'sign-in' | 'email-verification' | 'forget-password' |
   'change-email': 'Confirm your new Pulse email',
 }
 
-// Public, browser-facing origin (playpulse.co in prod) — same-origin via
-// the apps/web rewrite, see ADR: Hosting & DevOps. NOT api.playpulse.co —
-// better-auth's generated links/callbacks should point where users actually
-// are.
+// Browser-facing origin (playpulse.co), not api.playpulse.co — generated links must point where users are.
 const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:5173'
 
 export const auth = betterAuth({
@@ -35,8 +30,6 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    // Gate sign-in on verification; routed through OTP, not the default
-    // link flow, via emailOTP's overrideDefaultEmailVerification below.
     requireEmailVerification: true,
   },
   socialProviders: {
@@ -48,9 +41,7 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
-      // Google verifies email ownership itself, so a Google sign-in is
-      // allowed to attach to an existing email/password account with the
-      // same address instead of erroring as a duplicate.
+      // Google verifies email ownership, so it may link to an existing email/password account.
       trustedProviders: ['google'],
     },
   },
@@ -67,8 +58,7 @@ export const auth = betterAuth({
         })
       },
     }),
-    // Requires "Authorized JavaScript origins" configured in Google Cloud
-    // Console (baseURL's origin) — separate from the OAuth redirect URI.
+    // Requires baseURL's origin under "Authorized JavaScript origins" in Google Cloud Console.
     oneTap(),
   ],
 })

@@ -13,12 +13,6 @@ const MARKET_LABEL = {
   totals: "Total",
 } as const
 
-// The circular notches at each divider are a literal ticket perforation —
-// `Ticket` is already the icon used for "My Picks" in the header, so this
-// leans into an identity the app already chose rather than inventing a new
-// one. Each notch is a background-colored circle straddling the card's own
-// edge, half-clipped by the card's overflow-hidden — same illusion a real
-// perforated ticket stub uses.
 function Notch({ side }: { side: "left" | "right" }) {
   return (
     <span
@@ -31,14 +25,6 @@ function Notch({ side }: { side: "left" | "right" }) {
   )
 }
 
-// Same badge everywhere else uses for moneyline/spread (real logo, falling
-// back to team-colored initials). Totals has no team to show — its fixed
-// win/destructive tone (see PriceCell) fills the same slot with an up/down
-// arrow instead (Over moves the total up, Under moves it down), so every
-// entry gets a colored mark rather than only some of them. Sized to match
-// the two-line team/market stack next to it (see the entry layout below)
-// rather than an arbitrary icon size — the row reads as one unit, badge
-// included, instead of a small icon floating next to taller text.
 function EntryBadge({ entry }: { entry: StagedPick }) {
   if (entry.teamLogoUrl || entry.teamColor) {
     const name = entry.outcomeName.replace(/\s*[+−-].*$/, "")
@@ -63,10 +49,6 @@ function EntryBadge({ entry }: { entry: StagedPick }) {
   )
 }
 
-// Team colors are arbitrary and unvetted for contrast against the card
-// background (unlike win/destructive, which are already app tokens tuned for
-// exactly this) — see readableAccentText for why team color specifically
-// needs the extra step.
 function entryPercentColor(entry: StagedPick): string {
   if (entry.teamColor) return readableAccentText(entry.teamColor)
   if (entry.tone === "win") return "var(--color-win)"
@@ -74,9 +56,7 @@ function entryPercentColor(entry: StagedPick): string {
   return "var(--color-primary)"
 }
 
-// Picks from the same game land in one group, in the order their event was
-// first staged — a group is never re-sorted as more picks join it, so it
-// doesn't jump around the list while you're still building it out.
+// Groups keep first-staged order so they don't jump around while being built.
 function groupByEvent(entries: StagedPick[]): { eventId: string; eventTitle: string; picks: StagedPick[] }[] {
   const order: string[] = []
   const picksByEvent = new Map<string, StagedPick[]>()

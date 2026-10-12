@@ -7,9 +7,6 @@
 @import "@fontsource-variable/bricolage-grotesque";
 
 :root {
-  /* Neutral hue shifted from 258 (steel-blue, chosen to complement the old
-     green theme) to 292 (violet) so every gray in the app reads as part of
-     the Pulse Violet brand, not a leftover from the theme it replaced. */
   --text: oklch(0.45 0.02 292);
   --text-h: oklch(0.19 0.02 292);
   --bg: oklch(0.975 0.003 292);
@@ -19,12 +16,7 @@
   --heading: 'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --mono: 'Roboto Mono Variable', ui-monospace, monospace;
 
-  /* Root font-size, not just a text-size choice — Tailwind's own spacing
-     scale (gap-*, p-*, size-*, h-8 on buttons, etc.) is rem-based, so this
-     one value scales nearly every gap and control in the app along with
-     the type. The handful of spots that intentionally use arbitrary px
-     instead (event-row.tsx/price-cell.tsx's grid-aligned game rows) don't
-     inherit this and were bumped by hand to match. */
+  /* Scales Tailwind's rem-based spacing too; the px-based game rows don't follow it. */
   font: 16px/155% var(--sans);
   letter-spacing: 0.1px;
   color-scheme: light dark;
@@ -39,13 +31,6 @@
     font-size: 15px;
   }
 
-  /* Pulse Violet brand theme, dark-first (see prefers-color-scheme block
-     below for the primary palette) — replaced the earlier green "fintech"
-     theme, which read as generic (Polymarket/Robinhood/DraftKings all own
-     some version of that green). Green/red are now strictly semantic
-     (win/loss), never brand decoration. Light values here are the derived
-     counterpart, not the design's starting point. See docs/brand for the
-     full rationale. */
   --background: oklch(0.975 0.003 292);
   --foreground: oklch(0.19 0.02 292);
   --card: oklch(1 0 0);
@@ -64,12 +49,10 @@
   --destructive-foreground: oklch(1 0 0);
   --input: oklch(0.9 0.006 292);
   --ring: oklch(0.56 0.24 292);
-  /* Ember — secondary accent, used sparingly for live/streak indicators.
-     Never used for primary actions or win/loss states. */
+  /* Live/streak indicators only — never primary actions or win/loss. */
   --ember: oklch(0.74 0.16 55);
   --ember-foreground: oklch(0.24 0.03 55);
-  /* Win/loss — strictly semantic, kept out of the brand hue family on
-     purpose so they never get mistaken for a brand accent. */
+  /* Outside the brand hue so win/loss never reads as brand decoration. */
   --win: oklch(0.58 0.15 152);
   --win-foreground: oklch(1 0 0);
   --loss: oklch(0.6 0.21 25);
@@ -105,12 +88,7 @@
   --shadow-2xl: 0 25px 50px -12px rgb(20 24 31 / 0.25);
 }
 
-/* Mirrors :root above, but only under the OS/browser's dark preference — no
-   .dark class toggle exists in this app (no theme switcher yet), so shadcn's
-   generated tokens are folded in here rather than left in a `.dark {}`
-   selector that would otherwise never match anything. This is the palette
-   the theme was actually designed against; the :root block above is the
-   derived light counterpart, not the other way around. */
+/* No .dark class exists, so shadcn's dark tokens live here; this is the primary palette. */
 @media (prefers-color-scheme: dark) {
   :root {
     --text: oklch(0.64 0.02 292);
@@ -261,11 +239,7 @@ p {
     cursor: pointer;
   }
 
-  /* Base sizing for bare <h1>/<h2> tags with no size utility class. Kept
-     inside @layer base (rather than the old unlayered top-level rule) so
-     that Tailwind utility classes like text-2xl on an <h1> actually win —
-     unlayered CSS beats layered CSS regardless of specificity, which was
-     silently overriding every component that tried to size a heading. */
+  /* In @layer base so utilities like text-2xl can still override it. */
   h1,
   h2 {
     font-family: var(--heading);

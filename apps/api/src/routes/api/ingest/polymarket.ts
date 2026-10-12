@@ -1,8 +1,6 @@
 import { type FastifyPluginAsync } from 'fastify'
 import { getLeague, runIngestion, runIngestionForLeague } from '../../../lib/ingestion/polymarket.js'
 
-// Guarded by a shared secret since this is called externally by GitHub
-// Actions cron, not routed through better-auth's session cookies.
 const ingestPolymarketRoute: FastifyPluginAsync = async (fastify): Promise<void> => {
   fastify.addHook('preHandler', async (request, reply) => {
     const authHeader = request.headers.authorization
@@ -11,8 +9,6 @@ const ingestPolymarketRoute: FastifyPluginAsync = async (fastify): Promise<void>
     }
   })
 
-  // Per-league — what the GitHub Actions job matrix calls, one parallel job
-  // per league.
   fastify.post<{ Params: { league: string } }>('/:league', async (request, reply) => {
     const leagueRow = await getLeague(request.params.league)
     if (!leagueRow) {
@@ -26,7 +22,7 @@ const ingestPolymarketRoute: FastifyPluginAsync = async (fastify): Promise<void>
     return reply.send({ ok: true, result })
   })
 
-  // All leagues, sequential — manual/local testing only.
+  // Manual/local testing only — the production cron calls the per-league route.
   fastify.post('/', async (_request, reply) => {
     const results = await runIngestion()
     const failed = results.filter((result) => !result.ok)

@@ -32,9 +32,6 @@ const STATUS_LABEL: Record<PickOutcomeStatus, string> = {
 
 const STATUS_CLASS: Record<PickOutcomeStatus, string> = {
   upcoming: 'bg-muted text-muted-foreground',
-  // Ember is the app's existing "something's happening" accent (same as the
-  // live-game pulse dot) — pending picks are waiting on settlement, which is
-  // a genuinely different state from upcoming's inert "hasn't happened yet".
   pending: 'bg-ember/15 text-ember',
   won: 'bg-win/15 text-win',
   lost: 'bg-loss/15 text-loss',
@@ -52,18 +49,10 @@ function pickDescription(result: PickResult): string {
   return outcomeName
 }
 
-// priceAtPick is Polymarket's implied probability (0-1) of the picked
-// outcome at pick time — the same number scorePick() uses, just
-// shown back to the user as the odds they took.
 function formatOdds(priceAtPick: string): string {
   return `${Math.round(Number(priceAtPick) * 100)}%`
 }
 
-// Final score, not the market outcome — how close the pick actually was.
-// Totals picks care about the combined score, not either team's individually;
-// spread/moneyline picks care about the score in the same team order the
-// event title already uses ("X vs. Y"), so just the numbers read naturally
-// on their own.
 function formatFinalScore(result: PickResult): string | null {
   const { teamAScore, teamBScore } = result.event
   if (teamAScore === null || teamBScore === null) return null
@@ -73,10 +62,7 @@ function formatFinalScore(result: PickResult): string | null {
   return `${teamAScore}–${teamBScore}`
 }
 
-// Only rowSortingFeature is enabled — filtering/pagination stay server-driven
-// (via PicksFilterBar/PicksPagination + the URL), so the table never needs
-// its own row models for those. manualSorting below means this feature only
-// supplies the header click / sort-state bookkeeping, not actual reordering.
+// Sort state only — filtering, pagination and row order are server-driven via the URL.
 const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),

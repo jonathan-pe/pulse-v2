@@ -52,5 +52,5 @@ Sign-up always requires OTP verification before the session is created. Sign-in 
 
 ## Conventions
 
-- Comments in this codebase are used specifically to record *why*, especially prior production incidents and constraints that aren't derivable from reading the code (see the files above for the pattern) — match that style rather than describing what code does.
+- Comments default to zero. The only acceptable comment is a single line stating an external invariant or constraint the code can't show (e.g. a platform quirk that caused a production incident). Longer rationale belongs in the package `CLAUDE.md` files or `docs/`, not inline.
 - `packages/schemas` is meant to become the shared Zod validation layer consumed by both `apps/api` (via `@fastify/type-provider-zod`) and `apps/web`, generated from `apps/api/src/db/schema.ts` — check whether it's still a stub before assuming schemas exist there.

@@ -1,9 +1,7 @@
 import { type FastifyReply, type FastifyRequest } from 'fastify'
 import { auth } from './auth.js'
 
-// Dynamic import: better-auth/node resolves to ESM, and Vercel's CJS bundling
-// can't require() it statically — same fix as routes/api/auth/index.ts.
-// Cached at module scope so it only actually happens once, not per-request.
+// Dynamic import: Vercel's CJS bundle can't require() the ESM-only better-auth/node.
 const fromNodeHeadersPromise = import('better-auth/node').then((m) => m.fromNodeHeaders)
 
 declare module 'fastify' {
@@ -26,9 +24,6 @@ export async function requireAuth(request: FastifyRequest, reply: FastifyReply) 
   request.user = user
 }
 
-// For routes that personalize when a session exists but must still work
-// signed-out (public event browsing) — never rejects, just leaves
-// request.user undefined.
 export async function optionalAuth(request: FastifyRequest) {
   request.user = await getSessionUser(request)
 }

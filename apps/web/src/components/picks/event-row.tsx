@@ -4,10 +4,7 @@ import type { EventWithMarkets, MarketWithPick, TeamSummary } from "@/lib/api"
 import { EmptyCell, PriceCell } from "./price-cell"
 import { TeamBadge } from "./team-badge"
 
-// `line` is stored signed relative to outcome index 0 within its own market
-// (independent of moneyline's outcome order) — the paired outcome always
-// carries the opposite sign, e.g. "-1.5" for the favorite and "+1.5" for the
-// underdog on the same spread market.
+// Signed relative to outcome 0 of its own market; the paired outcome carries the opposite sign.
 function formatSpreadTopLabel(market: MarketWithPick, outcomeIndex: 0 | 1): string {
   if (market.line === null) return ""
   const n = Number(market.line)
@@ -24,20 +21,13 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { hour: "numeric", minute: "2-digit" })
 }
 
-// Highest-volume line, or the caller's own pick if it's on an alternate —
-// same selection as the stepper used, just without a control to move off it
-// in this overview. Stepping between alternate lines is deferred to a future
-// event-detail view.
 function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
   if (lines.length === 0) return undefined
   const sorted = [...lines].sort((a, b) => Number(b.volume) - Number(a.volume))
   return sorted.find((m) => m.yourPick) ?? sorted[0]
 }
 
-// Markets don't share a common outcome order — a spread or total market can
-// list its two outcomes in either order regardless of what moneyline used,
-// so "outcome index 0" is never assumed to mean the same thing across market
-// types. Every price is looked up by matching the outcome's actual name.
+// Outcome order differs across market types, so prices are matched by outcome name, never index.
 function findOutcomeIndex(market: MarketWithPick | undefined, name: string): 0 | 1 | undefined {
   if (!market) return undefined
   if (market.outcomeAName === name) return 0
@@ -132,11 +122,6 @@ function TeamRow({
   )
 }
 
-// One header for the whole list of cards below it, rather than repeating
-// "Moneyline / Spread / Total" inside every single card — same column
-// widths/gaps/padding as TeamRow's price grid so it lines up exactly.
-// `label` (a date, or "Popular") shares the same line rather than sitting on
-// a row of its own above it.
 export function MarketColumnHeaders({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 px-3 pb-2">
@@ -155,9 +140,7 @@ export function EventRow({ data }: { data: EventWithMarkets }) {
   const spread = pickDefaultLine(data.markets.filter((m) => m.marketType === "spreads"))
   const total = pickDefaultLine(data.markets.filter((m) => m.marketType === "totals"))
 
-  // Team identity comes from moneyline, falling back to spread if moneyline
-  // itself got filtered out (e.g. locked while spread stayed open). Totals
-  // never carries team identity — Over/Under only — so it's never a source.
+  // Totals outcomes are Over/Under, so they never carry team identity.
   const identitySource = moneyline ?? spread
   const teamNames = [identitySource?.outcomeAName ?? data.event.teamA.name, identitySource?.outcomeBName ?? data.event.teamB.name] as const
   const teams = [data.event.teamA, data.event.teamB] as const

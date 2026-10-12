@@ -2,8 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { apiFetch, type EventWithMarkets, type ListMyPicksResponse, type PicksAnalytics } from '@/lib/api'
 import { myPicksAnalyticsSearchToQueryString, myPicksSearchToQueryString, type MyPicksSearch } from '@/lib/picks-search'
 
-// Exported so usePicksStaging can invalidate the same cache entry after a
-// confirm — picking and confirming are two different code paths now.
 export const marketsQueryKey = ['markets'] as const
 
 export function useMarkets(options: { enabled?: boolean } = {}) {
@@ -22,9 +20,6 @@ export function useMyPicks(search: MyPicksSearch) {
   })
 }
 
-// Follows the same league/marketType/date filters as the My Picks table
-// (see myPicksAnalyticsSearchToQueryString) but keyed separately, since it
-// ignores page/sort/status and shouldn't refetch when only those change.
 export function useMyPicksAnalytics(search: MyPicksSearch) {
   const { league, marketType, from, to } = search
   return useQuery({

@@ -30,8 +30,6 @@ interface ListPicksQuery extends FilterQuery {
   status?: string
 }
 
-// Shared by both /picks and /picks/analytics — league/marketType/from/to
-// mean the same thing on each.
 function parseFilterQuery(query: FilterQuery): PicksAnalyticsFilters {
   const marketType = query.marketType
     ?.split(',')

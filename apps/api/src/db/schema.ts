@@ -102,11 +102,8 @@ export const accountRelations = relations(account, ({ one }) => ({
   }),
 }));
 
-// Market data (Polymarket ingestion) — hand-authored, not generated.
-// See: implementation spec, "Polymarket Sports Ingestion".
-
 export const league = pgTable("league", {
-  id: text("id").primaryKey(), // "nba" | "wnba" | "mlb" | "nfl" | "nhl" — fixed seed, not ingested
+  id: text("id").primaryKey(), // fixed seed (seed-leagues.ts), never ingested
   name: text("name").notNull(),
   polymarketTagSlug: text("polymarket_tag_slug").notNull().unique(),
 });
@@ -121,16 +118,10 @@ export const team = pgTable(
       .notNull()
       .references(() => league.id),
     name: text("name").notNull(),
-    // Sourced from Polymarket's own (undocumented) `/teams` endpoint, keyed
-    // by exact-match on this team's name within its league — see
-    // fetchGammaTeam(). Re-resolved on every ingestion pass rather than only
-    // on first insert, so a moved logo or a mid-season record heals itself
-    // automatically instead of going stale until someone notices. Null means
-    // the lookup hasn't hit yet (or ever) for this team; UI falls back to an
-    // initials badge with no color tint.
+    // Null until Polymarket's /teams lookup matches this team; UI falls back to an initials badge.
     logoUrl: text("logo_url"),
-    color: text("color"), // e.g. "#004A93" — team's own brand hex, badge tint
-    record: text("record"), // e.g. "7-9-1", Polymarket's own W-L(-T) string
+    color: text("color"),
+    record: text("record"), // Polymarket's W-L(-T) string, e.g. "7-9-1"
   },
   (table) => [uniqueIndex("team_league_name_idx").on(table.leagueId, table.name)],
 );
@@ -141,7 +132,7 @@ export const event = pgTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    externalId: text("external_id").notNull().unique(), // Polymarket event.id
+    externalId: text("external_id").notNull().unique(),
     leagueId: text("league_id")
       .notNull()
       .references(() => league.id),
@@ -152,38 +143,17 @@ export const event = pgTable(
       .notNull()
       .references(() => team.id),
     title: text("title").notNull(),
-    // withTimezone: true — a bare `timestamp` column stores wall-clock
-    // digits with no zone, so a client reading it interprets those digits
-    // in ITS OWN local timezone. That happened to be harmless in production
-    // (Vercel's runtime is UTC) but silently shifted these by several hours
-    // any time they were read from a non-UTC machine (e.g. local dev, or a
-    // one-off diagnostic script) — these columns represent real instants,
-    // so they need to round-trip correctly regardless of reader timezone.
+    // withTimezone: bare timestamps shift by the reader's local zone, and these are real instants.
     startTime: timestamp("start_time", { withTimezone: true }).notNull(),
     status: text("status", { enum: ["scheduled", "closed", "resolved"] })
       .notNull()
       .default("scheduled"),
-    // Polymarket's event-level volume — rolls up all markets under the
-    // event, unlike market.volume which is per-market. Used to rank
-    // "popular" events on the home page; never used in scoring.
+    // Ranks "popular" events only; never used in scoring.
     volume: numeric("volume").notNull().default("0"),
-    // Final score, in teamA/teamB order (same order as teamAId/teamBId,
-    // both anchored to the moneyline market's outcome order) — Polymarket's
-    // event payload carries a "score" string (e.g. "27-7") that resolves to
-    // the real final score, not just which side the market settled to.
-    // Populated by the score-recheck pass once the real-world game ends,
-    // independent of (and generally before) UMA market resolution.
+    // Set when the real game ends, usually before the market resolves.
     teamAScore: integer("team_a_score"),
     teamBScore: integer("team_b_score"),
-    // Polymarket's own event.live boolean, refreshed on every discovery pass
-    // alongside score above. NOT paired with a live play-by-play clock in the
-    // UI — ingestion runs every 15min, so a precise inning/quarter label
-    // would already be stale by display time. This flag is safe to show
-    // as-is: a game essentially never flips live -> not-live within one
-    // ingestion window, so staleness here isn't consequential the way it
-    // would be for a period string. Frontend should still gate display on
-    // lastSyncedAt recency as a defensive measure against a genuinely stuck
-    // row (e.g. an event that stopped being returned by discovery entirely).
+    // No period/clock alongside this: ingestion runs every 15min, so only a boolean stays accurate.
     isLive: boolean("is_live").notNull().default(false),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -196,8 +166,8 @@ export const market = pgTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    externalId: text("external_id").notNull().unique(), // Polymarket market.id
-    conditionId: text("condition_id").notNull().unique(), // on-chain id, for future CLOB lookups
+    externalId: text("external_id").notNull().unique(),
+    conditionId: text("condition_id").notNull().unique(),
     eventId: text("event_id")
       .notNull()
       .references(() => event.id),
@@ -211,7 +181,7 @@ export const market = pgTable(
       .notNull()
       .default("scheduled"),
     resolvedOutcomeIndex: integer("resolved_outcome_index"), // 0 | 1, null until resolved
-    volume: numeric("volume").notNull().default("0"), // Polymarket volumeNum — ranks default line client-side, never used in scoring
+    volume: numeric("volume").notNull().default("0"), // picks the default line client-side; never used in scoring
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -233,13 +203,8 @@ export const pick = pgTable(
       .notNull()
       .references(() => market.id, { onDelete: "cascade" }),
     outcomeIndex: integer("outcome_index").notNull(), // 0 | 1 — matches market.outcomeA/BName
-    priceAtPick: numeric("price_at_pick").notNull(), // snapshot at submit/edit time — market's own price gets overwritten on every ingestion sync
-    // Null until settlePicksForMarket() writes it once, when ingestion resolves
-    // this pick's market. upcoming/pending have no persisted status — those
-    // can flip every ingestion cycle and are cheap to derive live via
-    // scorePick(), so only the two states that are ever true forever get
-    // cached here. Rescoring later is re-running calculatePoints() against
-    // priceAtPick + outcomeIndex + this column, nothing else needed.
+    priceAtPick: numeric("price_at_pick").notNull(), // snapshot — market prices are overwritten every sync
+    // Only permanent states persist; upcoming/pending are derived live via scorePick().
     settledStatus: text("settled_status", { enum: ["won", "lost"] }),
     points: numeric("points"),
     settledAt: timestamp("settled_at", { withTimezone: true }),

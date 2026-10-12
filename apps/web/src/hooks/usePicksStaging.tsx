@@ -3,24 +3,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
 import { marketsQueryKey } from '@/hooks/usePicks'
 
-// Carries enough display info to render a slip item on its own — a locked
-// market disappears from the grid entirely (see GET /api/markets), so the
-// slip can't rely on looking data back up from the fetched list.
+// Self-contained: locked markets drop out of GET /api/markets, so the slip can't look them back up.
 export interface StagedPick {
   marketId: string
   outcomeIndex: 0 | 1
-  // Groups this pick with any others staged from the same event.
   eventId: string
   eventTitle: string
   marketType: 'moneyline' | 'spreads' | 'totals'
   line: string | null
   outcomeName: string
   price: string
-  // Moneyline/spread only — the picked team's own brand identity, so the
-  // pick slip can carry the same logo/color treatment as everywhere else.
-  // Totals has no team; `tone` covers Over/Under's fixed win/destructive
-  // color there instead (see PriceCell, which is the one place both of
-  // these actually get resolved).
   teamLogoUrl?: string | null
   teamColor?: string | null
   tone?: 'win' | 'destructive'
@@ -44,9 +36,6 @@ export function StagingProvider({ children }: { children: ReactNode }) {
   const [errors, setErrors] = useState<Map<string, string>>(new Map())
   const [isConfirming, setIsConfirming] = useState(false)
 
-  // Clicking a market's already-staged outcome un-stages it; clicking the
-  // other outcome switches the staged choice. Never touches a *confirmed*
-  // pick — removing those is deferred to the future My Picks page.
   function stage(entry: StagedPick) {
     setErrors((prev) => {
       if (!prev.has(entry.marketId)) return prev
@@ -85,11 +74,7 @@ export function StagingProvider({ children }: { children: ReactNode }) {
     setErrors(new Map())
   }
 
-  // Fires the existing single-pick upsert once per staged leg — a batch
-  // endpoint isn't worth building until there's a real combo/parlay feature
-  // with its own semantics to design around. A leg can fail on its own (e.g.
-  // its market locked between staging and confirming); the rest still go
-  // through.
+  // A leg can fail on its own (e.g. its market locked mid-confirm) without blocking the rest.
   async function confirmAll() {
     const entries = [...staged.entries()]
     if (entries.length === 0) return
@@ -109,9 +94,7 @@ export function StagingProvider({ children }: { children: ReactNode }) {
         failedById.set(marketId, result.reason instanceof Error ? result.reason.message : 'Could not confirm this pick.')
       }
     })
-    // Functional updates, not a snapshot taken before the await — staging
-    // something new while this confirm was in flight must survive, not get
-    // clobbered by whatever `staged` looked like when confirmAll started.
+    // Functional updates so picks staged while this confirm is in flight aren't clobbered.
     setStaged((prev) => {
       if (succeededIds.size === 0) return prev
       const next = new Map(prev)

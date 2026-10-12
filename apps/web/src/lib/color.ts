@@ -1,7 +1,4 @@
-// Team brand colors range from very dark (navy, black) to quite light
-// (gold, yellow) — a fixed white-on-color treatment reads fine for most but
-// fails contrast on the light end (e.g. the Steelers' gold). WCAG relative
-// luminance decides white vs. near-black text per color instead of guessing.
+// WCAG relative luminance — light team colors (e.g. Steelers gold) fail contrast against white.
 export function contrastTextColor(hex: string): string {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex)
   if (!match) return "#fff"
@@ -14,17 +11,7 @@ export function contrastTextColor(hex: string): string {
   return luminance > 0.45 ? "#1a1a1a" : "#fff"
 }
 
-// For team-colored text sitting directly on the app's own card background
-// (not a solid team-colored fill, where contrastTextColor above already
-// handles it) — a light team color (Raiders silver) can be unreadable
-// against a light theme's card, and a dark one (Cowboys navy) can vanish
-// against a dark theme's card. Blending toward the app's own --foreground
-// solves both directions in one shot and needs no light/dark branching: the
-// app already keeps --foreground contrast-tested against --card in each
-// theme, and this CSS variable flips with the theme automatically, so the
-// blended result inherits that same guarantee — mixing 45% of the way there
-// keeps the team hue recognizable while pulling it solidly into readable
-// territory.
+// Blends toward --foreground, which is already contrast-tested against --card in both themes.
 export function readableAccentText(hex: string): string {
   return `color-mix(in oklch, ${hex} 55%, var(--color-foreground) 45%)`
 }

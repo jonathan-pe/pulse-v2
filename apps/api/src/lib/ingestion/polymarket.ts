@@ -17,12 +17,7 @@ import {
 
 const PAGE_SIZE = 100
 
-// Gamma API has no server-side date filter, so discovery still pages through
-// every currently-open event for a league (Polymarket keeps season-long
-// markets open for months). This window bounds what actually gets WRITTEN —
-// the expensive part — to games happening soon. Games already in progress
-// (gameStartTime in the past, not yet resolved) are always kept; there's no
-// lower bound, only an upper one.
+// Gamma has no date filter and keeps season-long markets open for months, so writes are bounded here.
 const DISCOVERY_WINDOW_DAYS = 14
 
 function isWithinDiscoveryWindow(gameStartTime: string | null): boolean {
@@ -31,10 +26,7 @@ function isWithinDiscoveryWindow(gameStartTime: string | null): boolean {
   return new Date(gameStartTime).getTime() <= cutoff
 }
 
-// A market that never resolves on Polymarket (postponed game, stuck oracle)
-// would otherwise get re-fetched by ID forever. We don't track a game-end
-// time, so game start + a few days is used as a proxy for "long enough for
-// Polymarket to have resolved this by now."
+// Stops rechecking markets Polymarket never resolves (postponed games, stuck oracles).
 const RECHECK_MAX_AGE_DAYS = 3
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -43,21 +35,12 @@ function chunk<T>(items: T[], size: number): T[][] {
   return chunks
 }
 
-// A miss (gammaTeam === null — lookup failed, or the team just isn't in
-// Polymarket's /teams data) omits these keys entirely rather than writing
-// null over them, so a transient lookup failure can't blank out a row that
-// already resolved correctly on a prior ingestion pass.
+// Omits keys on a miss so a transient lookup failure can't blank out previously resolved fields.
 function gammaTeamFields(gammaTeam: GammaTeam | null) {
   return gammaTeam ? { logoUrl: gammaTeam.logo, color: gammaTeam.color, record: gammaTeam.record } : {}
 }
 
-// One roster fetch per league per ingestion run, cached for every team
-// upsert in that run (a team appears once per game it plays that week, and
-// discovery processes every one of those events) — matchGammaTeam then
-// resolves each team against it locally, in memory, no further requests.
-// Module-level rather than threaded through every call: the API runs as a
-// stateless-per-invocation Vercel function (see apps/api/CLAUDE.md), so this
-// is naturally scoped to one ingestion run and never needs invalidation.
+// Never invalidated: each Vercel invocation is a single ingestion run.
 const gammaTeamsCache = new Map<string, Promise<GammaTeam[]>>()
 
 function getGammaTeams(polymarketTagSlug: string): Promise<GammaTeam[]> {
@@ -71,8 +54,6 @@ function getGammaTeams(polymarketTagSlug: string): Promise<GammaTeam[]> {
 
 async function upsertTeam(leagueRow: { id: string; polymarketTagSlug: string }, name: string): Promise<string> {
   const db = getDb()
-  // Re-resolved on every ingestion pass, not just first insert, so a moved
-  // logo URL or an updated season record heals itself on the next cron run.
   const gammaTeams = await getGammaTeams(leagueRow.polymarketTagSlug)
   const gammaTeam = matchGammaTeam(gammaTeams, name)
   const [row] = await db
@@ -86,9 +67,6 @@ async function upsertTeam(leagueRow: { id: string; polymarketTagSlug: string }, 
   return row.id
 }
 
-// "27-7" -> { teamAScore: 27, teamBScore: 7 }, in the same order as
-// teamAId/teamBId. Polymarket omits the field entirely (not "", not null)
-// until the real-world game has a score to report.
 function parseScore(raw: string | null | undefined): { teamAScore: number; teamBScore: number } | null {
   if (!raw) return null
   const parts = raw.split('-')
@@ -112,10 +90,7 @@ async function upsertEventWithMarkets(
 ) {
   const db = getDb()
 
-  // Different markets on the same event can list outcomes in different
-  // orders (e.g. "Spread: Team A (-1.5)" vs "Spread: Team B (-1.5)"), so team
-  // identity for the event is anchored to the moneyline market specifically
-  // — exactly one per event, outcomes in a stable order matching the title.
+  // Spread/total markets list outcomes in either order; only moneyline's order is stable.
   const moneyline = markets.find((m) => m.sportsMarketType === 'moneyline')
   if (!moneyline) return
   if (!isWithinDiscoveryWindow(moneyline.gameStartTime)) return
@@ -200,9 +175,7 @@ async function upsertMarketRow(eventId: string, raw: GammaMarket) {
     })
     .returning({ id: market.id })
 
-  // Covers a market that arrives already-resolved on its very first sync
-  // (e.g. discovery running late). The far more common case — a tracked
-  // market flipping to resolved — is handled in recheckUnresolvedMarkets.
+  // Markets that resolve after their first sync are settled by recheckUnresolvedMarkets.
   if (status === 'resolved' && resolvedOutcomeIndex !== null) {
     await settlePicksForMarket(marketRow.id, resolvedOutcomeIndex)
   }
@@ -221,20 +194,14 @@ async function discoverLeague(leagueRow: { id: string; polymarketTagSlug: string
 
     for (const raw of events) {
       const inScopeMarkets = raw.markets.filter(isInScopeMarketType)
-      if (inScopeMarkets.length === 0) continue // e.g. futures-only events
+      if (inScopeMarkets.length === 0) continue
       await upsertEventWithMarkets(leagueRow, raw, inScopeMarkets)
     }
     offset += PAGE_SIZE
   }
 }
 
-// Discovery only ever queries closed=false, so a market that resolves would
-// otherwise silently drop out of that query forever. This pass re-checks
-// everything we're still tracking as not-yet-resolved, batched by ID.
-//
-// Scoped to a single league: this runs once per league (matrix job), and an
-// unscoped recheck would redundantly re-fetch every OTHER league's
-// unresolved markets from Polymarket on every one of the 5 parallel runs.
+// Discovery only queries closed=false, so a resolved market is never returned by it again.
 async function recheckUnresolvedMarkets(leagueId: string) {
   const db = getDb()
   const cutoff = new Date(Date.now() - RECHECK_MAX_AGE_DAYS * 24 * 60 * 60 * 1000)
@@ -250,7 +217,7 @@ async function recheckUnresolvedMarkets(leagueId: string) {
 
     for (const trackedRow of batch) {
       const raw = freshById.get(trackedRow.externalId)
-      if (!raw) continue // market no longer returned by Polymarket — leave as-is
+      if (!raw) continue
       const status = deriveMarketStatus(raw)
       if (status === trackedRow.status) continue
       const { prices } = parseOutcomes(raw)
@@ -274,12 +241,7 @@ async function recheckUnresolvedMarkets(leagueId: string) {
   }
 }
 
-// The final score lives on the event, not any individual market, and
-// Polymarket populates it once the real-world game ends — generally before
-// (and independent of) the markets' own UMA resolution. Scoped to events
-// that have actually started (a score can't exist before then) and haven't
-// had one recorded yet, within the same recheck window as market
-// resolution, so this stops costing requests once a score is captured.
+// Polymarket sets the event score when the game ends, usually before its markets resolve.
 async function recheckEventScores(leagueId: string) {
   const db = getDb()
   const now = new Date()
@@ -295,9 +257,9 @@ async function recheckEventScores(leagueId: string) {
 
     for (const trackedRow of batch) {
       const raw = freshById.get(trackedRow.externalId)
-      if (!raw) continue // event no longer returned by Polymarket — leave as-is
+      if (!raw) continue
       const score = parseScore(raw.score)
-      if (!score) continue // no score to report yet
+      if (!score) continue
       await db
         .update(event)
         .set({ teamAScore: score.teamAScore, teamBScore: score.teamBScore, lastSyncedAt: new Date() })
@@ -318,9 +280,6 @@ export async function getLeague(leagueId: string) {
   return row ?? null
 }
 
-// Single league — used by the per-league route (/api/ingest/:league), which
-// is what the GitHub Actions job matrix actually calls, one parallel job per
-// league.
 export async function runIngestionForLeague(leagueRow: {
   id: string
   polymarketTagSlug: string
@@ -335,9 +294,6 @@ export async function runIngestionForLeague(leagueRow: {
   }
 }
 
-// All leagues, sequential — kept for manual/local testing (workflow_dispatch
-// without a league input, or a single curl). Production cron uses the
-// per-league route so leagues run in parallel instead.
 export async function runIngestion(): Promise<LeagueIngestionResult[]> {
   const db = getDb()
   const leagues = await db.select().from(league)

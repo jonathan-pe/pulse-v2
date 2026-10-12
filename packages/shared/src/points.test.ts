@@ -2,10 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { calculateWinPoints, calculateLossPoints, calculatePoints } from './points.js'
 
-// Loss mirrors win exactly at the default lossMultiplier (1.0) — see
-// points.ts's doc comment. Win values are the worked examples from ADR:
-// Scoring — Points Formula & Calibration; loss values were updated to
-// match after the loss formula changed from -k*p to -k/p.
+// Win values are ADR: Scoring's worked examples; losses mirror them at the default lossMultiplier.
 const cases = [
   { p: 0.83, win: 12.0, loss: -12.0 },
   { p: 0.52, win: 19.2, loss: -19.2 },

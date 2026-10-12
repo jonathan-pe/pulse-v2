@@ -2,8 +2,6 @@ import 'dotenv/config'
 import { getDb } from './index.js'
 import { league } from './schema.js'
 
-// Fixed, one-time seed — not something ingestion writes to. Re-run is safe
-// (upsert on id), but this never needs to run on a schedule.
 const LEAGUES = [
   { id: 'nba', name: 'NBA', polymarketTagSlug: 'nba' },
   { id: 'wnba', name: 'WNBA', polymarketTagSlug: 'wnba' },

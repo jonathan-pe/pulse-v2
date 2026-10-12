@@ -40,18 +40,7 @@ function SignUpPage() {
       return
     }
 
-    // requireEmailVerification means signUp.email() above never creates a
-    // session (better-auth skips auto-sign-in whenever verification is
-    // required, regardless of the autoSignIn setting) — so a real session
-    // only exists after handleVerified() below explicitly signs in.
-    //
-    // No explicit sendVerificationOtp() call here: the emailOTP plugin's
-    // overrideDefaultEmailVerification already sends one as a side effect of
-    // signUp.email() itself (it wires into emailVerification.sendVerificationEmail,
-    // which the core sign-up route calls whenever requireEmailVerification is
-    // on). Calling it again here would just issue a second code that
-    // immediately invalidates the first one (resendStrategy defaults to
-    // "rotate"), wasting an email send.
+    // No sendVerificationOtp() here: signUp.email() already sent one, and a second would rotate it out.
     setIsSubmitting(false)
     setStep('otp')
   }

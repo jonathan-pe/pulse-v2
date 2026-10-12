@@ -1,12 +1,3 @@
-/**
- * Points formula — see ADR: Scoring, Points Formula & Calibration.
- *
- * `p` is the Polymarket implied probability (0,1) for the picked outcome,
- * captured at pick time. Loss mirrors win exactly (-k/p vs k/p) so a pick
- * wins and loses the same magnitude at a given price — a longshot that
- * hits pays big, and missing it costs just as much.
- */
-
 export const POINTS_K = 10
 export const LOSS_MULTIPLIER = 1.0
 

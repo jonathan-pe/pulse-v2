@@ -4,10 +4,6 @@ import { contrastTextColor } from "@/lib/color"
 import { useStaging } from "@/hooks/usePicksStaging"
 import type { MarketWithPick } from "@/lib/api"
 
-// A single grid cell: one market, one outcome. Confirmed (solid fill) beats
-// staged (outlined) beats plain. Clicking an already-confirmed outcome is a
-// no-op — changing it still works via the other cell, but full removal is
-// deferred to the future My Picks page.
 export function PriceCell({
   market,
   outcomeIndex,
@@ -21,29 +17,12 @@ export function PriceCell({
 }: {
   market: MarketWithPick
   outcomeIndex: 0 | 1
-  // Groups this pick with any others from the same event in the pick slip.
   eventId: string
   eventTitle: string
-  // Short line/total text shown on the button itself, e.g. "-1.5" or "Over 8.5".
   topLabel?: string
-  // Overrides the outcome name sent to the pick slip (defaults to the raw
-  // outcome name, e.g. a team) so spreads/totals can carry their line there too.
   outcomeLabel?: string
-  // The picked team's own brand color (moneyline/spread only — Over/Under
-  // has no team to color by, use `tone` there instead). Applied as inline
-  // style so it overrides the primary-color utility classes below without
-  // duplicating the className branches; null/undefined (no color resolved)
-  // falls back to the app's own primary accent untouched.
   accentColor?: string | null
-  // The same team's logo, carried through to the pick slip so a staged
-  // entry there can show the same badge as everywhere else — PriceCell has
-  // no reason to render it itself, only to pass it along when staging.
   teamLogoUrl?: string | null
-  // Over/Under has no team to color by, but does have a fixed semantic
-  // color: Over reuses the app's win-green, Under its destructive-red —
-  // both already have a contrast-tested foreground pair (see index.css),
-  // so this goes through plain classes rather than accentColor's inline
-  // style + computed contrast.
   tone?: "win" | "destructive"
 }) {
   const { staged, stage } = useStaging()
@@ -52,11 +31,7 @@ export function PriceCell({
   const outcomeName = outcomeIndex === 0 ? market.outcomeAName : market.outcomeBName
   const price = outcomeIndex === 0 ? market.outcomeAPrice : market.outcomeBPrice
 
-  // Staged text deliberately stays the app's own foreground color rather
-  // than the team's — a light/desaturated brand color (Raiders silver,
-  // Steelers gold) reads fine as a solid confirmed fill but is unreliable as
-  // text over a near-background tint. The tint + border still carry the
-  // team color; only the text opts out, so every team stays legible here.
+  // Staged text stays foreground: light team colors (e.g. Steelers gold) are illegible on a faint tint.
   const accentStyle =
     accentColor && confirmed
       ? { backgroundColor: accentColor, borderColor: accentColor, color: contrastTextColor(accentColor) }

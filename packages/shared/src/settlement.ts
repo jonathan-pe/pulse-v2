@@ -1,9 +1,3 @@
-/**
- * Pick lifecycle & settlement — derives status/points from data ingestion
- * already writes (market.resolvedOutcomeIndex) rather than storing them.
- * See: implementation plan, "Settlement & My Picks".
- */
-
 import { calculatePoints } from './points.js'
 
 export type PickOutcomeStatus = 'upcoming' | 'pending' | 'won' | 'lost'

@@ -52,7 +52,6 @@ function SignInPage() {
   }
 
   async function handleVerified() {
-    // Email is verified now — complete the sign-in that was blocked on it.
     const { error: signInError } = await authClient.signIn.email({ email, password })
     if (signInError) {
       setStep('form')

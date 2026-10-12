@@ -22,10 +22,7 @@ export interface TeamSummary {
   record: string | null
 }
 
-// market.status only flips when the ingestion cron notices Polymarket closed
-// it, so relying on status alone would let a pick through for up to ~5
-// minutes after a game has actually started. event.startTime needs no
-// polling — comparing against it closes that gap regardless of cron timing.
+// market.status lags behind the ingestion cron; startTime locks picks the moment a game starts.
 export function marketIsOpenForPicks(
   marketRow: { status: string },
   eventRow: { startTime: Date },
@@ -63,9 +60,6 @@ export interface EventWithMarkets {
   markets: MarketWithPick[]
 }
 
-// Shared by listOpenMarketsWithPicks (browsing) — userId is optional so
-// signed-out visitors get the same query with yourPick always null, rather
-// than a separate public endpoint duplicating this filtering.
 async function fetchOpenEvents(userId: string | undefined, leagueId?: string): Promise<Map<string, EventWithMarkets>> {
   const db = getDb()
   const now = new Date()
@@ -87,9 +81,6 @@ async function fetchOpenEvents(userId: string | undefined, leagueId?: string): P
       and(ne(event.status, 'resolved'), ne(market.status, 'resolved'), leagueId ? eq(event.leagueId, leagueId) : undefined),
     )
 
-  // This view is for making new picks, not reviewing old ones — anything no
-  // longer actionable is dropped entirely rather than shown disabled. Seeing
-  // what you're already locked into is the future My Picks page's job.
   const eventsById = new Map<string, EventWithMarkets>()
   for (const row of rows) {
     if (!marketIsOpenForPicks(row.market, row.event, now)) continue
@@ -168,11 +159,7 @@ export async function deletePick(userId: string, marketId: string): Promise<Pick
   return { ok: true }
 }
 
-// Called once a market's status flips to 'resolved' (from ingestion). Only
-// touches rows still unsettled, so it's safe to call redundantly — a market
-// re-observed as already-resolved on a later sync just finds nothing to do.
-// Loops per-row rather than a single SQL UPDATE...CASE so the scoring math
-// lives in exactly one place (@pulse/shared), not duplicated in SQL.
+// Per-row rather than SQL UPDATE...CASE so the scoring math lives only in @pulse/shared.
 export async function settlePicksForMarket(marketId: string, resolvedOutcomeIndex: number): Promise<void> {
   const db = getDb()
   const unsettled = await db
@@ -210,8 +197,6 @@ export interface PickResult {
     teamAColor: string | null
     teamBLogoUrl: string | null
     teamBColor: string | null
-    // Final score, teamA/teamB order — null until the real-world game ends,
-    // independent of (and generally set before) market resolution.
     teamAScore: number | null
     teamBScore: number | null
   }
@@ -270,9 +255,6 @@ function computeStats(results: PickResult[]): PicksStats {
     stats.winRate = stats.won / settled
   }
 
-  // results is already sorted most-recent-first when default date:desc sort
-  // is in effect; streak is meaningless under other sorts so we re-derive it
-  // from event.startTime regardless of the requested sort/filter order.
   const byDateDesc = [...results].sort((a, b) => b.event.startTime.getTime() - a.event.startTime.getTime())
   for (const result of byDateDesc) {
     if (result.status !== 'won' && result.status !== 'lost') continue
@@ -288,11 +270,6 @@ function computeStats(results: PickResult[]): PicksStats {
   return stats
 }
 
-// Shared by listMyPicks and getPicksAnalytics so a filter's meaning (and the
-// league/marketType/date columns it's checked against) can't drift between
-// the two queries — see each call site for why every pick is fetched
-// (unfiltered by settledStatus) rather than pushing a won/lost condition
-// into SQL.
 function buildPicksFilter(
   userId: string,
   filters: { league?: string[]; marketType?: Array<'moneyline' | 'spreads' | 'totals'>; from?: Date; to?: Date },
@@ -306,11 +283,6 @@ function buildPicksFilter(
   )
 }
 
-// Settled picks use the cached columns settlePicksForMarket() wrote;
-// upcoming/pending/newly-resolved-but-not-yet-cached picks are derived live
-// since they can flip every ingestion cycle (or, for the last case, simply
-// haven't been written yet) and weren't persisted. Shared by listMyPicks and
-// getPicksAnalytics so both agree on exactly which picks count as won/lost.
 function deriveStatusAndPoints(
   pickRow: { outcomeIndex: number; priceAtPick: string; settledStatus: 'won' | 'lost' | null; points: string | null },
   marketRow: { status: 'scheduled' | 'closed' | 'resolved'; resolvedOutcomeIndex: number | null },
@@ -328,14 +300,7 @@ function deriveStatusAndPoints(
   })
 }
 
-// Unlike listOpenMarketsWithPicks, this is the "review what happened" view —
-// it includes every pick regardless of lock/resolution state. Settled picks
-// read their cached settledStatus/points (written once by
-// settlePicksForMarket); upcoming/pending are still scored live since they
-// were never persisted (see settledStatus's column comment on `pick`). Only
-// league/marketType/date can be pushed into the SQL WHERE clause; status
-// filtering, points/status sorting, and all stats are derived in JS over the
-// full filtered set before slicing out the requested page.
+// Status isn't stored for unsettled picks, so status filtering, sorting and paging happen in JS.
 export async function listMyPicks(userId: string, params: ListMyPicksParams): Promise<ListMyPicksResult> {
   const db = getDb()
   const rows = await db
@@ -373,9 +338,7 @@ export async function listMyPicks(userId: string, params: ListMyPicksParams): Pr
     ...deriveStatusAndPoints(row.pick, row.market, row.event),
   }))
 
-  // Stats reflect league/marketType/date filters but not the status filter —
-  // filtering the table to "won" and seeing a 100% win rate tile would be
-  // meaningless, so stats are computed before status narrows the rows.
+  // Stats ignore the status filter — a "won"-only view would always show a 100% win rate.
   const stats = computeStats(results)
 
   if (params.status?.length) {
@@ -414,17 +377,7 @@ export interface PicksAnalytics {
   byMarketType: ReturnType<typeof breakdownBy>
 }
 
-// Same filter/join shape as listMyPicks, minus status — charts always
-// compute over the full settled set for the same reason computeStats()
-// does: filtering to "won" only would make win-rate charts meaningless. The
-// league join here is only to grab league.name for chart labels; filtering
-// still goes through buildPicksFilter's event.leagueId condition, same
-// column listMyPicks filters on, so both queries agree on what "in league
-// X" means. Queries every pick regardless of settledStatus (not just the
-// persisted ones) and runs it through the same deriveStatusAndPoints() as
-// listMyPicks, then keeps only won/lost — a market can resolve and get
-// live-scored before settlePicksForMarket() has cached it, and that pick
-// needs to count here exactly like it does in the stat tiles.
+// Not filtered on settledStatus in SQL — resolved picks can be scored live before settlement caches them.
 export async function getPicksAnalytics(userId: string, filters: PicksAnalyticsFilters): Promise<PicksAnalytics> {
   const db = getDb()
   const rows = await db

@@ -8,10 +8,7 @@ const chartConfig = {
   winRate: { label: 'Win rate', color: 'var(--color-primary)' },
 } satisfies ChartConfig
 
-// Single hue, sorted, identified by axis label — Pulse's --chart-1..5 tokens
-// are a lightness ramp on one hue, not a colorblind-safe categorical set
-// (see Picks Analytics Plan, "Color & palette note"), so category identity
-// comes from the label, not from assigning each bar its own color.
+// Single hue: --chart-1..5 is a lightness ramp, not a categorical palette, so labels carry identity.
 export function BreakdownChart({ data, formatLabel }: { data: GroupBreakdown[]; formatLabel?: (label: string) => string }) {
   const sorted = useMemo(() => [...data].sort((a, b) => b.winRate - a.winRate), [data])
 

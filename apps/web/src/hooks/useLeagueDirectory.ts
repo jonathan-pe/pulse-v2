@@ -11,9 +11,6 @@ export interface SportGroup {
   leagues: LeagueDirectoryEntry[]
 }
 
-// Single source of truth for "which leagues are open right now" — the header
-// nav directory and the home page's spotlight rail both derive from this
-// rather than each recomputing volume maps from raw events.
 export function useLeagueDirectory(): SportGroup[] {
   const { data: marketsData } = useMarkets()
   const events = marketsData?.events ?? []

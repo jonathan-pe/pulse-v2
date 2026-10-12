@@ -20,8 +20,6 @@ function groupByDate(events: EventWithMarkets[]): { label: string; events: Event
   return [...groups.entries()].map(([label, events]) => ({ label, events }))
 }
 
-// Backs both /sports/$sport (all leagues in a sport) and /sports/$sport/$league
-// (one league) — the two routes differ only in which league ids they pass in.
 export function SportView({
   title,
   leagueIds,
