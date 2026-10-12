@@ -3,13 +3,22 @@ import { useMyPicksAnalytics } from '@/hooks/usePicks'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PointsOverTimeChart } from './points-over-time-chart'
-import { CalibrationChart } from './calibration-chart'
 import { BreakdownChart } from './breakdown-chart'
 import type { MyPicksSearch } from '@/lib/picks-search'
 
-function ChartCard({ title, caption, children }: { title: string; caption: string; children: React.ReactNode }) {
+function ChartCard({
+  title,
+  caption,
+  className,
+  children,
+}: {
+  title: string
+  caption: string
+  className?: string
+  children: React.ReactNode
+}) {
   return (
-    <Card size="sm">
+    <Card size="sm" className={className}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{caption}</CardDescription>
@@ -29,8 +38,8 @@ export function PicksAnalyticsSection({ search }: { search: MyPicksSearch }) {
   if (isPending) {
     return (
       <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-56 rounded-xl" />
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-56 rounded-xl md:first:col-span-2" />
         ))}
       </div>
     )
@@ -51,12 +60,12 @@ export function PicksAnalyticsSection({ search }: { search: MyPicksSearch }) {
 
   return (
     <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-      <ChartCard title="Points over time" caption="Running total from settled picks, chronologically">
+      <ChartCard
+        title="Points over time"
+        caption="Running total from settled picks, chronologically"
+        className="md:col-span-2"
+      >
         <PointsOverTimeChart data={data.pointsOverTime} />
-      </ChartCard>
-
-      <ChartCard title="Calibration" caption="Predicted vs. actual win rate — dot size is sample size">
-        <CalibrationChart data={data.calibration} />
       </ChartCard>
 
       <ChartCard title="Win rate by league" caption="Sorted by win rate, most to least">

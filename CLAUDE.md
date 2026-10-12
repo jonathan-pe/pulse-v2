@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Pulse — a free, points-based prediction game with performance analytics. Users pick outcomes on real sports markets (moneyline/spreads/totals sourced from Polymarket) and are scored on points won/lost plus calibration (Brier score).
+Pulse — a free, points-based prediction game with performance analytics. Users pick outcomes on real sports markets (moneyline/spreads/totals sourced from Polymarket) and are scored on points won/lost.
 
 ## Repo structure
 
@@ -12,7 +12,7 @@ pnpm + Turborepo monorepo:
 
 - `apps/web` — React 19 SPA (Vite, TanStack Router + Query, Tailwind v4, shadcn `base-nova` style). Deployed as its own Vercel project (`pulse-v2-web`).
 - `apps/api` — Fastify API (Drizzle ORM + Neon Postgres, better-auth). Deployed as its own Vercel project (`pulse-v2-api`), at `api.playpulse.co`.
-- `packages/shared` — framework-free scoring logic (points formula, Brier calibration). Plain `node --test`.
+- `packages/shared` — framework-free scoring logic (points formula, settlement, analytics aggregation). Plain `node --test`.
 - `packages/schemas` — Zod schemas, intended as the single source of truth for API validation + types (currently a stub; will eventually generate from Drizzle schema via `drizzle-zod`).
 
 apps/web and apps/api are two **separate Vercel projects**, not one deployment — `apps/web/vercel.json` rewrites `/api/:path*` to `https://api.playpulse.co/api/:path*` in production, and `vite.config.ts`'s dev-server proxy does the same to `localhost:3000` locally. This keeps the browser on a single same-origin API in both environments (no CORS / cross-site cookies to configure), which is why better-auth's client and cookie config don't need cross-origin handling.

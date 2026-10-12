@@ -35,7 +35,7 @@ export function BreakdownChart({ data, formatLabel }: { data: GroupBreakdown[]; 
               hideLabel
               formatter={(_value, _name, item) => {
                 const group = item.payload as GroupBreakdown
-                return [`${formatPercent(group.winRate)} win rate — ${group.won}–${group.lost}, ${group.count} settled`, '']
+                return [`${formatPercent(group.winRate)} win rate — ${group.won}–${group.lost}`, '']
               }}
             />
           }

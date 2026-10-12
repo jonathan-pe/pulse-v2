@@ -51,13 +51,7 @@ function parseFilterQuery(query: FilterQuery): PicksAnalyticsFilters {
 
 function parseListPicksQuery(query: ListPicksQuery): ListMyPicksParams {
   const page = Math.max(1, Number.parseInt(query.page ?? '1', 10) || 1)
-  // limit=all is for internal call sites that need a full unpaginated record
-  // (e.g. per-league win/loss counts on the home page) — the My Picks table
-  // itself never sends it.
-  const limit =
-    query.limit === 'all'
-      ? Number.POSITIVE_INFINITY
-      : Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(query.limit ?? String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT))
+  const limit = Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(query.limit ?? String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT))
 
   const [sortByRaw, sortDirRaw] = (query.sort ?? 'date:desc').split(':')
   const sortBy = sortByRaw === 'points' || sortByRaw === 'odds' ? sortByRaw : 'date'

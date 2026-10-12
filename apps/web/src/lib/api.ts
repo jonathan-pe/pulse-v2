@@ -68,7 +68,6 @@ export interface PicksStats {
   upcoming: number
   totalPoints: number
   winRate: number | null
-  brierScore: number | null
   streak: { type: 'won' | 'lost' | null; count: number }
 }
 
@@ -86,14 +85,6 @@ export interface PointsOverTimePoint {
   cumulativePoints: number
 }
 
-export interface CalibrationBucket {
-  bucketMin: number
-  bucketMax: number
-  predictedRate: number
-  actualRate: number
-  count: number
-}
-
 export interface GroupBreakdown {
   key: string
   label: string
@@ -106,7 +97,6 @@ export interface GroupBreakdown {
 
 export interface PicksAnalytics {
   pointsOverTime: PointsOverTimePoint[]
-  calibration: CalibrationBucket[]
   byLeague: GroupBreakdown[]
   byMarketType: GroupBreakdown[]
 }

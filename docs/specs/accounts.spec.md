@@ -64,7 +64,7 @@ Anyone can browse games and try out picks without an account, but a pick only co
 
 - The avatar menu in the header has "Sign out". Choosing it signs the user out, and the page immediately shows its signed-out state.
 
-### User sees who they're signed in as and can reach My Picks from the header.
+### User sees who they're signed in as
 
 - Signed in, the header's right side shows a round avatar with the user's initials: the first letter of the first and last words of their name, or one letter for a one-word name.
 - Clicking the avatar opens a menu showing their name and email, a "My Picks" link, and "Sign out".

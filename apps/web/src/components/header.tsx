@@ -26,9 +26,7 @@ function initials(name: string): string {
 
 // A dropdown directory rather than a plain "/sports" link — a stand-in for
 // the row Polymarket uses to switch between Politics/Crypto/Sports/etc. once
-// Pulse covers more than sports, but each league carries your record (or
-// market volume if you haven't picked there) instead of being a bare link,
-// so it's a personalized directory rather than a trending-markets feed.
+// Pulse covers more than sports.
 function SportsNav() {
   const sportGroups = useLeagueDirectory()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -57,30 +55,18 @@ function SportsNav() {
             <DropdownMenuLabel className="px-2.5 pt-2 pb-1.5 text-xs font-bold tracking-wide uppercase">
               {sport.label}
             </DropdownMenuLabel>
-            {leagues.map(({ league, volume, record }) => {
-              const hasRecord = !!record && record.won + record.lost > 0
-              return (
-                <DropdownMenuItem
-                  key={league.id}
-                  render={<Link to="/sports/$sport/$league" params={{ sport: league.sport, league: league.id }} />}
-                  className="px-2.5 py-2"
-                >
-                  <span className="font-semibold">{league.label}</span>
-                  <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-                    {hasRecord ? (
-                      <>
-                        <span className={record!.won >= record!.lost ? 'text-win' : 'text-loss'}>
-                          {record!.won}–{record!.lost}
-                        </span>{' '}
-                        record
-                      </>
-                    ) : (
-                      `${compactVolume.format(volume)} vol`
-                    )}
-                  </span>
-                </DropdownMenuItem>
-              )
-            })}
+            {leagues.map(({ league, volume }) => (
+              <DropdownMenuItem
+                key={league.id}
+                render={<Link to="/sports/$sport/$league" params={{ sport: league.sport, league: league.id }} />}
+                className="px-2.5 py-2"
+              >
+                <span className="font-semibold">{league.label}</span>
+                <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
+                  {compactVolume.format(volume)} vol
+                </span>
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuGroup>
         ))}
       </DropdownMenuContent>

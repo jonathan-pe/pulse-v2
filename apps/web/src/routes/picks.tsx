@@ -89,8 +89,8 @@ function MyPicksPage() {
 function PicksLoadingSkeleton() {
   return (
     <div>
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-18 rounded-xl" />
         ))}
       </div>

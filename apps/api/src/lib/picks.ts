@@ -2,9 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import {
   breakdownBy,
-  brierScore,
   calculatePoints,
-  calibrationBuckets,
   pointsOverTime,
   scorePick,
   type PickOutcomeStatus,
@@ -240,7 +238,6 @@ export interface PicksStats {
   upcoming: number
   totalPoints: number
   winRate: number | null
-  brierScore: number | null
   streak: { type: 'won' | 'lost' | null; count: number }
 }
 
@@ -258,23 +255,19 @@ function computeStats(results: PickResult[]): PicksStats {
     upcoming: 0,
     totalPoints: 0,
     winRate: null,
-    brierScore: null,
     streak: { type: null, count: 0 },
   }
 
-  const brierInputs: Array<{ p: number; isCorrect: boolean }> = []
   for (const result of results) {
     stats[result.status] += 1
     if (result.status === 'won' || result.status === 'lost') {
       stats.totalPoints += result.points ?? 0
-      brierInputs.push({ p: Number(result.pick.priceAtPick), isCorrect: result.status === 'won' })
     }
   }
 
   const settled = stats.won + stats.lost
   if (settled > 0) {
     stats.winRate = stats.won / settled
-    stats.brierScore = brierInputs.reduce((sum, input) => sum + brierScore(input), 0) / brierInputs.length
   }
 
   // results is already sorted most-recent-first when default date:desc sort
@@ -402,7 +395,7 @@ export async function listMyPicks(userId: string, params: ListMyPicksParams): Pr
   })
 
   const total = results.length
-  const start = Number.isFinite(params.limit) ? (params.page - 1) * params.limit : 0
+  const start = (params.page - 1) * params.limit
   const page = results.slice(start, start + params.limit)
 
   return { picks: page, total, stats }
@@ -417,7 +410,6 @@ export interface PicksAnalyticsFilters {
 
 export interface PicksAnalytics {
   pointsOverTime: ReturnType<typeof pointsOverTime>
-  calibration: ReturnType<typeof calibrationBuckets>
   byLeague: ReturnType<typeof breakdownBy>
   byMarketType: ReturnType<typeof breakdownBy>
 }
@@ -457,7 +449,6 @@ export async function getPicksAnalytics(userId: string, filters: PicksAnalyticsF
     )
     .map(({ status, points, row }) => ({
       points,
-      priceAtPick: Number(row.pick.priceAtPick),
       isCorrect: status === 'won',
       eventStartTime: row.event.startTime,
       leagueId: row.leagueId,
@@ -467,7 +458,6 @@ export async function getPicksAnalytics(userId: string, filters: PicksAnalyticsF
 
   return {
     pointsOverTime: pointsOverTime(settled),
-    calibration: calibrationBuckets(settled),
     byLeague: breakdownBy(settled, (row) => ({ key: row.leagueId, label: row.leagueName })),
     byMarketType: breakdownBy(settled, (row) => ({ key: row.marketType, label: row.marketType })),
   }

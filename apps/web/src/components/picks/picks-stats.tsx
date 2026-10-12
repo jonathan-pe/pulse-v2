@@ -1,11 +1,7 @@
-import { Crosshair, Flame, Percent, Zap } from 'lucide-react'
+import { Flame, Percent, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatPercent, formatPoints } from '@/lib/picks-summary'
 import type { PicksStats } from '@/lib/api'
-
-function formatBrier(value: number): string {
-  return value.toFixed(2)
-}
 
 function formatStreak(streak: PicksStats['streak']): string {
   if (streak.type === null) return '—'
@@ -38,12 +34,6 @@ export function PicksStatsRow({ stats }: { stats: PicksStats }) {
       tone: stats.totalPoints > 0 ? 'win' : stats.totalPoints < 0 ? 'loss' : undefined,
     },
     {
-      label: 'Calibration',
-      icon: Crosshair,
-      value: stats.brierScore === null ? '—' : formatBrier(stats.brierScore),
-      caption: 'Brier score — lower is sharper',
-    },
-    {
       label: 'Streak',
       icon: Flame,
       value: formatStreak(stats.streak),
@@ -53,7 +43,7 @@ export function PicksStatsRow({ stats }: { stats: PicksStats }) {
   ]
 
   return (
-    <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
       {tiles.map((tile) => (
         <div key={tile.label} className="rounded-xl border border-border bg-card p-4">
           <div className="mb-2.5 flex items-center gap-1.5 text-muted-foreground">

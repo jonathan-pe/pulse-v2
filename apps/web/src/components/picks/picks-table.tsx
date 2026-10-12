@@ -53,7 +53,7 @@ function pickDescription(result: PickResult): string {
 }
 
 // priceAtPick is Polymarket's implied probability (0-1) of the picked
-// outcome at pick time — the same number scorePick()/brierScore() use, just
+// outcome at pick time — the same number scorePick() uses, just
 // shown back to the user as the odds they took.
 function formatOdds(priceAtPick: string): string {
   return `${Math.round(Number(priceAtPick) * 100)}%`
