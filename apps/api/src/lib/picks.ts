@@ -1,8 +1,10 @@
 import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import {
+  WINNER_MARKET_TYPES,
   breakdownBy,
   calculatePoints,
+  isWinnerMarket,
   pointsOverTime,
   scorePick,
   type PickOutcomeStatus,
@@ -133,7 +135,7 @@ export async function upsertPick(userId: string, marketId: string, outcomeIndex:
 
   const db = getDb()
   const priceAtPick = outcomeIndex === 0 ? row.market.outcomeAPrice : row.market.outcomeBPrice
-  const [saved] = await db
+  const save = db
     .insert(pick)
     .values({ userId, marketId, outcomeIndex, priceAtPick })
     .onConflictDoUpdate({
@@ -141,6 +143,35 @@ export async function upsertPick(userId: string, marketId: string, outcomeIndex:
       set: { outcomeIndex, priceAtPick, updatedAt: new Date() },
     })
     .returning()
+
+  if (!isWinnerMarket(row.market.marketType)) {
+    const [saved] = await save
+    return { ok: true, pick: saved }
+  }
+
+  const rivalMarkets = and(
+    eq(market.eventId, row.event.id),
+    ne(market.id, marketId),
+    inArray(market.marketType, [...WINNER_MARKET_TYPES]),
+  )
+  const [lockedRival] = await db
+    .select({ id: pick.id })
+    .from(pick)
+    .innerJoin(market, eq(pick.marketId, market.id))
+    .where(and(eq(pick.userId, userId), rivalMarkets, ne(market.status, 'scheduled')))
+    .limit(1)
+  if (lockedRival) {
+    return { ok: false, status: 409, error: "You already have a locked moneyline or spread pick on this game, so it can't be replaced" }
+  }
+
+  // The lock serializes parallel confirms for one user and game; neon-http batches run as one transaction.
+  const [, , [saved]] = await db.batch([
+    db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${userId}:${row.event.id}`}, 0))`),
+    db
+      .delete(pick)
+      .where(and(eq(pick.userId, userId), inArray(pick.marketId, db.select({ id: market.id }).from(market).where(rivalMarkets)))),
+    save,
+  ])
 
   return { ok: true, pick: saved }
 }

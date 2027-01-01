@@ -1,5 +1,5 @@
 import { Check } from "lucide-react"
-import { calculateWinPoints } from "@pulse/shared"
+import { calculateWinPoints, cannotHoldBoth } from "@pulse/shared"
 import { cn } from "@/lib/utils"
 import { formatPoints } from "@/lib/picks-summary"
 import { useStaging } from "@/hooks/usePicksStaging"
@@ -8,24 +8,30 @@ import type { Outcome } from "@/lib/event-sides"
 import { TeamBadge } from "./team-badge"
 
 export function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentColor, teamLogoUrl, tone }: Outcome) {
-  const { staged, stage } = useStaging()
+  const { staged, stage, unstage } = useStaging()
   const price = outcomeIndex === 0 ? market.outcomeAPrice : market.outcomeBPrice
   const confirmed = market.yourPick?.outcomeIndex === outcomeIndex
   const isStaged = staged.get(market.id)?.outcomeIndex === outcomeIndex
+  const self = { eventId, marketId: market.id, marketType: market.marketType }
+  const replacement = confirmed
+    ? [...staged.values()].find((entry) => entry.marketId === market.id || cannotHoldBoth(entry, self))
+    : undefined
+  const picked = isStaged || (confirmed && !replacement)
   const percent = `${(Number(price) * 100).toFixed(1)}%`
   const winPoints = formatPoints(calculateWinPoints(Number(price)))
 
   return {
     chance: Number(price),
     confirmed,
-    isStaged,
+    picked,
     percent,
     winPoints,
     buttonProps: {
       type: "button" as const,
-      "aria-pressed": confirmed || isStaged,
+      "aria-pressed": picked,
       "aria-label": `${label}, ${percent} chance, ${winPoints} points if it hits${confirmed ? ", your pick" : ""}`,
       onClick: () => {
+        if (replacement) return unstage(replacement.marketId)
         if (confirmed) return
         stage({
           marketId: market.id,
@@ -58,7 +64,7 @@ export function MatchupButton({
   fill: string
   align: Align
 }) {
-  const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
+  const { confirmed, picked, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
@@ -67,7 +73,7 @@ export function MatchupButton({
       className={cn(
         "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @lg:h-30 @lg:min-w-[32%] @lg:px-3.5",
         align === "left" ? "text-left" : "text-right",
-        confirmed || isStaged ? "border-foreground" : "border-white/10",
+        picked ? "border-foreground" : "border-white/10",
       )}
     >
       <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
@@ -109,7 +115,7 @@ export function FaceOffButton({
   fill: string
   align: Align
 }) {
-  const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
+  const { confirmed, picked, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
@@ -118,7 +124,7 @@ export function FaceOffButton({
       className={cn(
         "flex min-h-44 min-w-[42%] basis-0 flex-col justify-between gap-4 rounded-2xl border-4 p-3.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring sm:min-h-52 sm:min-w-56 sm:p-5",
         align === "left" ? "items-start text-left" : "items-end text-right",
-        confirmed || isStaged ? "border-foreground" : "border-white/10",
+        picked ? "border-foreground" : "border-white/10",
       )}
     >
       <span className={cn("flex max-w-full gap-3 max-sm:flex-col", align === "right" && "items-end sm:flex-row-reverse sm:items-start")}>

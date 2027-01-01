@@ -68,7 +68,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - When both teams have nearly the same color, the second team gets a darker or lighter shade of its own so the panels stay distinct.
 - Each team's spread is a darker strip attached to the bottom of its panel, in the team's color and the same width, labeled "spread".
 - The total is a neutral row under that, with Over on the left and Under on the right.
-- A picked side fills with its full color and gets an outline: the team's color for a spread, violet for a total.
+- A picked side fills with its full color and gets an outline: the team's color for a spread, violet for a total. A picked spread also detaches from the panel above it, so it doesn't look like a moneyline pick.
 - A bet the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
@@ -88,6 +88,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 
 - Clicking a price stages it and the pick is added to the pick slip
 - A user can stage several markets from the same game (e.g. moneyline and total)
+  - The moneyline and the spread can't be combined, because a dominant team usually covers both. Staging one takes the other out of the slip. Either one can go with the total.
 - The slip groups staged picks by game, in the order each game was first staged
 - Each slip entry shows:
   - team badge (or an up/down arrow for Over/Under)
@@ -110,7 +111,10 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - Failed picks stay in the slip with the reason underneath (e.g. the market locked because the game started).
 - Picks staged while a confirm is in progress are kept and aren't also submitted
 - The odds recorded for a pick are the market's odds at the moment of confirming
-- A user holds at most one pick per market.
+- A user holds at most one pick per market, and at most one moneyline or spread pick per game.
+  - Confirming a moneyline or spread pick replaces a confirmed one of the other kind on that game. The slip says which pick it replaces.
+  - Until it's confirmed, the old pick still counts. Clicking the old pick again cancels the replacement.
+  - If the old pick's market has already closed, it stays and the new pick fails with the reason.
 - A pick can't be confirmed once its game has started or its market has closed
 
 ### User can switch a confirmed pick to the other side until the game starts.

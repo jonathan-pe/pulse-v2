@@ -19,8 +19,7 @@ function SpreadButton({
   align: "left" | "right"
   featured: boolean
 }) {
-  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
-  const picked = confirmed || isStaged
+  const { confirmed, picked, percent, winPoints, buttonProps } = useOutcome(outcome)
   const panelWidth = moneyline
     ? Number(moneyline.outcomeIndex === 0 ? moneyline.market.outcomeAPrice : moneyline.market.outcomeBPrice)
     : 1
@@ -30,10 +29,10 @@ function SpreadButton({
       {...buttonProps}
       style={{ flexGrow: panelWidth, backgroundColor: picked ? fill : `color-mix(in oklab, ${fill} 62%, black)` }}
       className={cn(
-        "flex min-w-[42%] basis-0 flex-col rounded-b-xl border-3 px-2.5 pt-5 pb-2 text-white tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring",
+        "flex min-w-[42%] basis-0 flex-col border-3 px-2.5 pb-2 text-white tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring",
         featured ? "sm:min-w-56 sm:px-5" : "@max-xs:min-w-[46%] @lg:min-w-[32%] @lg:px-3.5",
         align === "left" ? "items-start text-left" : "items-end text-right",
-        picked ? "border-foreground" : "border-transparent hover:border-foreground/25",
+        picked ? "mt-4 rounded-xl border-foreground pt-1" : "rounded-b-xl border-transparent pt-5 hover:border-foreground/25",
       )}
     >
       <span className="flex items-center gap-1.5 text-xl leading-tight font-extrabold">
@@ -50,8 +49,7 @@ function SpreadButton({
 }
 
 function TotalButton({ outcome, align }: { outcome: Outcome; align: "left" | "right" }) {
-  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
-  const picked = confirmed || isStaged
+  const { confirmed, picked, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
