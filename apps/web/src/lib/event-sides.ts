@@ -25,13 +25,12 @@ export function formatGameTime(iso: string, showDay: boolean): string {
 
 const distanceFromEven = (market: MarketWithPick) => Math.abs(Number(market.outcomeAPrice) - 0.5)
 
-// Polymarket opens untraded lines at ~50% whatever the line is, so a wide run of even prices is a placeholder.
+// Polymarket opens every line at ~50% whatever its size, so even prices across a wide run of lines are placeholders.
 function withoutPlaceholders(lines: MarketWithPick[]): MarketWithPick[] {
-  const untraded = lines.filter((m) => Number(m.volume) === 0)
-  const sizes = untraded.map((m) => Math.abs(Number(m.line)))
-  const isPlaceholder =
-    Math.max(...sizes) - Math.min(...sizes) >= 3 && untraded.every((m) => distanceFromEven(m) <= 0.02)
-  return isPlaceholder ? lines.filter((m) => Number(m.volume) > 0) : lines
+  const even = lines.filter((m) => distanceFromEven(m) <= 0.02)
+  const sizes = even.map((m) => Math.abs(Number(m.line)))
+  const arePlaceholders = Math.max(...sizes) - Math.min(...sizes) >= 3
+  return arePlaceholders ? lines.filter((m) => !even.includes(m)) : lines
 }
 
 export function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
