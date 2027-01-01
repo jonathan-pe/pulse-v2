@@ -63,6 +63,10 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - **Spread:** that team's line (e.g. "−1.5" / "+1.5") above its chance to cover.
   - **Total:** the top row is "Over N" and the bottom row is "Under N", each above its chance.
 - Prices show as percentages with one decimal (e.g. "62.5%").
+- Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
+- Where the list is too narrow for three columns (phones, small windows), one market type shows at a time:
+  - Moneyline, Spread, and Total tabs switch every game in the list at once. Moneyline is the default.
+  - Each game becomes two side-by-side buttons filled with the team colors, or violet for Over/Under.
 - When a game has several spread or total lines, only the most-traded line is shown. If the user already picked a different line, that line is shown instead.
 - A market type the game doesn't have, or one that has closed, shows a dash in that cell instead of a price.
 - Odds refresh from Polymarket about every 15 minutes.
@@ -83,8 +87,11 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - pick (e.g. "Lakers −1.5", "Over 224.5")
   - market type
   - current price as a percentage
+  - points if it hits and points if it misses
   - remove button
 - The slip header shows how many picks are staged.
+- Below the entries, the slip totals the points if every pick hits and if every pick misses.
+- On phones and small windows, the slip is a bar fixed to the bottom of the screen with the pick count, both totals, and the confirm button. It appears once something is staged, and tapping it opens the full list.
 - "Clear" removes every staged pick.
 - Signed-out visitors can stage picks. The slip then shows "Sign in to confirm your picks." with "Sign in" and "Clear" instead of a confirm button.
 

@@ -18,6 +18,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      // Source, not dist, so web dev and deploys don't depend on the package being built first.
+      '@pulse/shared': path.resolve(import.meta.dirname, '../../packages/shared/src/index.ts'),
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },

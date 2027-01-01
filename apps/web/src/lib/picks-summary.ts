@@ -1,6 +1,6 @@
 export function formatPoints(points: number): string {
-  const sign = points >= 0 ? '+' : ''
-  return `${sign}${points.toFixed(1)}`
+  const sign = points >= 0 ? '+' : '−'
+  return `${sign}${Math.abs(points).toFixed(1)}`
 }
 
 export function formatPercent(value: number): string {

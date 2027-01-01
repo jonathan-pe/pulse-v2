@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Skeleton } from '@/components/ui/skeleton'
-import { EventRow, MarketColumnHeaders } from '@/components/picks/event-row'
+import { EventList } from '@/components/picks/event-row'
 import { PickSlip } from '@/components/picks/pick-slip'
 import { StagingProvider } from '@/hooks/usePicksStaging'
 import { useMarkets } from '@/hooks/usePicks'
@@ -78,13 +78,8 @@ function HomeComponent() {
       ) : null}
       {events.length > 0 ? (
         <StagingProvider>
-          <div className="mb-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-1">
-            <div>
-              <MarketColumnHeaders label="Popular" />
-              {popularEvents(events).map((e) => (
-                <EventRow key={e.event.id} data={e} />
-              ))}
-            </div>
+          <div className="mb-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]">
+            <EventList groups={[{ label: 'Popular', events: popularEvents(events) }]} showDay />
             <PickSlip />
           </div>
         </StagingProvider>

@@ -11,7 +11,9 @@ function RootComponent() {
     <>
       <Header />
       <Outlet />
-      <TanStackRouterDevtools position="bottom-right" />
+      <div className="max-lg:hidden">
+        <TanStackRouterDevtools position="bottom-right" />
+      </div>
     </>
   )
 }

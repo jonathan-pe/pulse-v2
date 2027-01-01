@@ -283,13 +283,14 @@ function buildPicksFilter(
   )
 }
 
-function deriveStatusAndPoints(
-  pickRow: { outcomeIndex: number; priceAtPick: string; settledStatus: 'won' | 'lost' | null; points: string | null },
+// Points are recomputed rather than read from pick.points, which holds the rule in force at settlement.
+export function deriveStatusAndPoints(
+  pickRow: { outcomeIndex: number; priceAtPick: string; settledStatus: 'won' | 'lost' | null },
   marketRow: { status: 'scheduled' | 'closed' | 'resolved'; resolvedOutcomeIndex: number | null },
   eventRow: { startTime: Date },
 ): { status: PickOutcomeStatus; points: number | null } {
   if (pickRow.settledStatus !== null) {
-    return { status: pickRow.settledStatus, points: Number(pickRow.points) }
+    return { status: pickRow.settledStatus, points: calculatePoints(Number(pickRow.priceAtPick), pickRow.settledStatus === 'won') }
   }
   return scorePick({
     outcomeIndex: pickRow.outcomeIndex,

@@ -26,7 +26,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <ReactQueryDevtools />
+      <div className="max-lg:hidden">
+        <ReactQueryDevtools />
+      </div>
     </QueryClientProvider>
   </StrictMode>,
 )
