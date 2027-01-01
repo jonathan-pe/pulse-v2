@@ -23,10 +23,24 @@ export function formatGameTime(iso: string, showDay: boolean): string {
   })
 }
 
-function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
-  if (lines.length === 0) return undefined
-  const sorted = [...lines].sort((a, b) => Number(b.volume) - Number(a.volume))
-  return sorted.find((m) => m.yourPick) ?? sorted[0]
+const distanceFromEven = (market: MarketWithPick) => Math.abs(Number(market.outcomeAPrice) - 0.5)
+
+// Polymarket opens untraded lines at ~50% whatever the line is, so a wide run of even prices is a placeholder.
+function withoutPlaceholders(lines: MarketWithPick[]): MarketWithPick[] {
+  const untraded = lines.filter((m) => Number(m.volume) === 0)
+  const sizes = untraded.map((m) => Math.abs(Number(m.line)))
+  const isPlaceholder =
+    Math.max(...sizes) - Math.min(...sizes) >= 3 && untraded.every((m) => distanceFromEven(m) <= 0.02)
+  return isPlaceholder ? lines.filter((m) => Number(m.volume) > 0) : lines
+}
+
+export function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
+  return (
+    lines.find((m) => m.yourPick) ??
+    withoutPlaceholders(lines).toSorted(
+      (a, b) => distanceFromEven(a) - distanceFromEven(b) || Number(b.volume) - Number(a.volume),
+    )[0]
+  )
 }
 
 // Outcome order differs across market types, so prices are matched by outcome name, never index.
