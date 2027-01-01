@@ -7,7 +7,7 @@ import type { TeamSummary } from "@/lib/api"
 import type { Outcome } from "@/lib/event-sides"
 import { TeamBadge } from "./team-badge"
 
-function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentColor, teamLogoUrl, tone }: Outcome) {
+export function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentColor, teamLogoUrl, tone }: Outcome) {
   const { staged, stage } = useStaging()
   const price = outcomeIndex === 0 ? market.outcomeAPrice : market.outcomeBPrice
   const confirmed = market.yourPick?.outcomeIndex === outcomeIndex

@@ -2,7 +2,7 @@ import { matchupFills } from "@/lib/color"
 import { buildSides, formatGameTime } from "@/lib/event-sides"
 import { findLeague } from "@/lib/sports"
 import type { EventWithMarkets } from "@/lib/api"
-import { BetRows } from "./bet-rows"
+import { BetOptions } from "./bet-options"
 import { FaceOffButton } from "./price-cell"
 
 export function FeaturedGame({ data }: { data: EventWithMarkets }) {
@@ -23,11 +23,11 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
           {findLeague(data.event.leagueId)?.label} · {data.event.isLive ? "Live" : formatGameTime(data.event.startTime, true)}
         </span>
       </div>
-      <div className="flex gap-1.5">
+      <div className="relative z-10 flex gap-1.5">
         <FaceOffButton outcome={left.outcomes.moneyline} team={left.team} fill={fills[0]} align="left" />
         <FaceOffButton outcome={right.outcomes.moneyline} team={right.team} fill={fills[1]} align="right" />
       </div>
-      <BetRows sides={sides} />
+      <BetOptions sides={sides} featured />
     </section>
   )
 }

@@ -2,7 +2,7 @@ import { matchupFills } from "@/lib/color"
 import { timeAgo } from "@/lib/format"
 import { buildSides, formatGameTime } from "@/lib/event-sides"
 import type { EventWithMarkets } from "@/lib/api"
-import { BetRows } from "./bet-rows"
+import { BetOptions } from "./bet-options"
 import { EmptyMatchup, MatchupButton } from "./price-cell"
 
 function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean }) {
@@ -21,7 +21,7 @@ function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean 
         <div className="mb-1.5 text-sm text-muted-foreground">{formatGameTime(data.event.startTime, showDay)}</div>
       )}
 
-      <div className="flex gap-1.5">
+      <div className="relative z-10 flex gap-1.5">
         {sides.map(({ team, outcomes }, i) => {
           const align = i === 0 ? "left" : "right"
           return outcomes.moneyline ? (
@@ -31,7 +31,7 @@ function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean 
           )
         })}
       </div>
-      <BetRows sides={sides} />
+      <BetOptions sides={sides} />
     </article>
   )
 }
