@@ -56,7 +56,6 @@ export interface Outcome {
   eventTitle: string
   label: string
   topLabel?: string
-  teamName?: string
   accentColor?: string | null
   teamLogoUrl?: string | null
   tone?: "win" | "destructive"
@@ -107,7 +106,6 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
                 market: spread,
                 outcomeIndex: spreadIndex,
                 topLabel: spreadLabel,
-                teamName,
                 label: `${teamName} ${spreadLabel}`.trim(),
               }
             : undefined,

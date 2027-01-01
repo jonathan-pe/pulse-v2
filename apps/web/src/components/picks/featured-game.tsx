@@ -2,7 +2,7 @@ import { matchupFills } from "@/lib/color"
 import { buildSides, formatGameTime } from "@/lib/event-sides"
 import { findLeague } from "@/lib/sports"
 import type { EventWithMarkets } from "@/lib/api"
-import { BetOptions } from "./bet-options"
+import { BetRows } from "./bet-rows"
 import { FaceOffButton } from "./price-cell"
 
 export function FeaturedGame({ data }: { data: EventWithMarkets }) {
@@ -27,7 +27,7 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
         <FaceOffButton outcome={left.outcomes.moneyline} team={left.team} fill={fills[0]} align="left" />
         <FaceOffButton outcome={right.outcomes.moneyline} team={right.team} fill={fills[1]} align="right" />
       </div>
-      <BetOptions sides={sides} featured />
+      <BetRows sides={sides} featured />
     </section>
   )
 }

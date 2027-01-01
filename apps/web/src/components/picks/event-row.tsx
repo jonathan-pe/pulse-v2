@@ -2,7 +2,7 @@ import { matchupFills } from "@/lib/color"
 import { timeAgo } from "@/lib/format"
 import { buildSides, formatGameTime } from "@/lib/event-sides"
 import type { EventWithMarkets } from "@/lib/api"
-import { BetOptions } from "./bet-options"
+import { BetRows } from "./bet-rows"
 import { EmptyMatchup, MatchupButton } from "./price-cell"
 
 function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean }) {
@@ -31,7 +31,7 @@ function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean 
           )
         })}
       </div>
-      <BetOptions sides={sides} />
+      <BetRows sides={sides} />
     </article>
   )
 }

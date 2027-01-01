@@ -140,45 +140,6 @@ export function FaceOffButton({
   )
 }
 
-export function BetButton({ outcome, fill, align }: { outcome: Outcome; fill: string; align: Align }) {
-  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
-  const picked = confirmed || isStaged
-
-  return (
-    <button
-      {...buttonProps}
-      style={{ backgroundColor: picked ? fill : `color-mix(in oklab, ${fill} 22%, var(--card))` }}
-      className={cn(
-        "flex min-h-15 min-w-0 flex-col justify-center gap-1 rounded-lg border-3 px-2.5 py-1.5 outline-none @max-xs:px-1.5 focus-visible:ring-3 focus-visible:ring-ring @lg:min-h-13 @lg:items-center @lg:justify-between @lg:gap-3 @lg:px-3.5",
-        align === "left" ? "items-start @lg:flex-row" : "items-end @lg:flex-row-reverse",
-        picked ? "border-foreground text-white" : "border-transparent hover:border-foreground/25",
-      )}
-    >
-      <span className="flex max-w-full min-w-0 items-center gap-1.5 text-sm font-bold @lg:text-base">
-        {confirmed ? <Check className="size-4 shrink-0" strokeWidth={3} /> : null}
-        {outcome.teamName ? <span className="truncate @max-4xl:hidden">{outcome.teamName}</span> : null}
-        <span className="shrink-0">{outcome.topLabel}</span>
-      </span>
-      <span
-        className={cn("flex shrink-0 items-center gap-2 tabular-nums @max-xs:gap-1", align === "right" && "flex-row-reverse @lg:flex-row")}
-      >
-        <span className={cn("text-lg leading-none font-extrabold @lg:text-xl", align === "right" && "@lg:order-last")}>
-          {percent}
-        </span>
-        <span
-          className={cn(
-            "rounded-full px-1.5 py-0.5 text-xs font-bold",
-            picked ? "bg-black/70 text-white" : "bg-foreground/10",
-          )}
-        >
-          {winPoints}
-          <span className="@max-2xl:hidden"> pts</span>
-        </span>
-      </span>
-    </button>
-  )
-}
-
 export function EmptyMatchup({ name, align }: { name: string; align: Align }) {
   return (
     <div
