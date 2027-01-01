@@ -1,8 +1,6 @@
 import { Check } from "lucide-react"
 import { calculateWinPoints } from "@pulse/shared"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { contrastTextColor } from "@/lib/color"
 import { formatPoints } from "@/lib/picks-summary"
 import { useStaging } from "@/hooks/usePicksStaging"
 import type { TeamSummary } from "@/lib/api"
@@ -47,61 +45,6 @@ function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentCo
   }
 }
 
-export function PriceCell({ outcome }: { outcome: Outcome }) {
-  const { teamName, topLabel, accentColor, tone } = outcome
-  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
-
-  // Staged text stays foreground: light team colors (e.g. Steelers gold) are illegible on a faint tint.
-  const accentStyle =
-    accentColor && confirmed
-      ? { backgroundColor: accentColor, borderColor: accentColor, color: contrastTextColor(accentColor) }
-      : accentColor && isStaged
-        ? {
-            backgroundColor: `color-mix(in oklch, ${accentColor}, transparent 88%)`,
-            borderColor: `color-mix(in oklch, ${accentColor}, transparent 40%)`,
-          }
-        : undefined
-
-  return (
-    <Button
-      {...buttonProps}
-      variant="ghost"
-      style={accentStyle}
-      className={cn(
-        "h-14 w-full flex-col items-stretch justify-center gap-0.5 rounded-md border px-2 shadow-sm transition-colors",
-        tone === "win"
-          ? confirmed
-            ? "border-win bg-win text-win-foreground hover:bg-win"
-            : isStaged
-              ? "border-win bg-win/10 text-foreground hover:bg-win/10"
-              : "border-border bg-muted/40 hover:bg-muted"
-          : tone === "destructive"
-            ? confirmed
-              ? "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive"
-              : isStaged
-                ? "border-destructive bg-destructive/10 text-foreground hover:bg-destructive/10"
-                : "border-border bg-muted/40 hover:bg-muted"
-            : confirmed
-              ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
-              : isStaged
-                ? cn("border-primary bg-primary/10 hover:bg-primary/10", accentColor ? "text-foreground" : "text-primary")
-                : "border-border bg-muted/40 hover:bg-muted",
-      )}
-    >
-      {topLabel ? (
-        <span className="flex gap-1 font-mono text-xs font-semibold opacity-70">
-          {teamName ? <span className="truncate">{teamName}</span> : null}
-          <span className="shrink-0">{topLabel}</span>
-        </span>
-      ) : null}
-      <span className="flex items-baseline justify-between gap-1 font-mono tabular-nums">
-        <span className="text-base font-bold">{percent}</span>
-        <span className={cn("text-xs font-bold", !confirmed && "text-primary")}>{winPoints}</span>
-      </span>
-    </Button>
-  )
-}
-
 type Align = "left" | "right"
 
 export function MatchupButton({
@@ -111,7 +54,7 @@ export function MatchupButton({
   align,
 }: {
   outcome: Outcome
-  team: TeamSummary | null
+  team: TeamSummary
   fill: string
   align: Align
 }) {
@@ -128,10 +71,10 @@ export function MatchupButton({
       )}
     >
       <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
-        {team?.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
+        {team.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sm leading-tight font-bold @lg:text-base @2xl:text-lg @2xl:leading-tight">{outcome.label}</span>
-          {team?.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
+          {team.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
         </span>
         {confirmed ? (
           <span className="shrink-0 rounded-full bg-white p-0.5 text-black">
@@ -146,7 +89,10 @@ export function MatchupButton({
         )}
       >
         <span className="text-2xl leading-none font-extrabold tracking-tight @max-xs:text-xl @lg:text-3xl">{percent}</span>
-        <span className="rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold">{winPoints}</span>
+        <span className="rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+          {winPoints}
+          <span className="@max-2xl:hidden"> pts</span>
+        </span>
       </span>
     </button>
   )
@@ -194,7 +140,46 @@ export function FaceOffButton({
   )
 }
 
-export function EmptyMatchup({ name, align }: { name: string | null; align: Align }) {
+export function BetButton({ outcome, fill, align }: { outcome: Outcome; fill: string; align: Align }) {
+  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
+  const picked = confirmed || isStaged
+
+  return (
+    <button
+      {...buttonProps}
+      style={{ backgroundColor: picked ? fill : `color-mix(in oklab, ${fill} 22%, var(--card))` }}
+      className={cn(
+        "flex min-h-15 min-w-0 flex-col justify-center gap-1 rounded-lg border-3 px-2.5 py-1.5 outline-none @max-xs:px-1.5 focus-visible:ring-3 focus-visible:ring-ring @lg:min-h-13 @lg:items-center @lg:justify-between @lg:gap-3 @lg:px-3.5",
+        align === "left" ? "items-start @lg:flex-row" : "items-end @lg:flex-row-reverse",
+        picked ? "border-foreground text-white" : "border-transparent hover:border-foreground/25",
+      )}
+    >
+      <span className="flex max-w-full min-w-0 items-center gap-1.5 text-sm font-bold @lg:text-base">
+        {confirmed ? <Check className="size-4 shrink-0" strokeWidth={3} /> : null}
+        {outcome.teamName ? <span className="truncate @max-4xl:hidden">{outcome.teamName}</span> : null}
+        <span className="shrink-0">{outcome.topLabel}</span>
+      </span>
+      <span
+        className={cn("flex shrink-0 items-center gap-2 tabular-nums @max-xs:gap-1", align === "right" && "flex-row-reverse @lg:flex-row")}
+      >
+        <span className={cn("text-lg leading-none font-extrabold @lg:text-xl", align === "right" && "@lg:order-last")}>
+          {percent}
+        </span>
+        <span
+          className={cn(
+            "rounded-full px-1.5 py-0.5 text-xs font-bold",
+            picked ? "bg-black/70 text-white" : "bg-foreground/10",
+          )}
+        >
+          {winPoints}
+          <span className="@max-2xl:hidden"> pts</span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
+export function EmptyMatchup({ name, align }: { name: string; align: Align }) {
   return (
     <div
       className={cn(

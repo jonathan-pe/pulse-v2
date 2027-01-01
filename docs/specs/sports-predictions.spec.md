@@ -50,7 +50,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ### Visitor sees popular games on the home page.
 
 - "Popular" shows up to 6 open games from any league, ranked by the game's total market volume, highest first.
-- The most popular game is featured at the top as a face-off: one panel per team in its team color, sized by its chance to win. Its spread and total sit underneath.
+- The most popular game is featured at the top as a face-off: one panel per team in its team color, sized by its chance to win. Its spread and total sit underneath, as they do for every game.
   - If that game has no open moneyline, nothing is featured and it's listed with the rest.
 - The pick slip sits beside the Popular games and works exactly as it does on sport and league pages.
 - Empty and error messages match the sport and league pages.
@@ -66,14 +66,15 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 
 - Each game is a face-off: two panels side by side in the team colors. Each shows the team's logo (if it has one), name, season record, and chance to win, and the likelier team gets the wider panel.
   - When both teams have nearly the same color, the second team gets a darker or lighter shade of its own so the panels stay distinct.
-- The spread and total sit underneath, labelled with the bet they make (e.g. "Magic +7.5", "Over 209.5"). A bet the game doesn't have, or one that has closed, is left out.
+- Under the panels, the spread and the total each get a head-to-head row: one side on the left, the other on the right, and the bet's name in the middle.
+  - Spread halves are tinted in the color of the team above them. Over is always on the left and Under on the right, tinted violet.
+  - A half fills with its full color once it's picked.
+  - A row the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
-- Where the list is too narrow for that (phones, small windows), one market type shows at a time:
-  - Moneyline, Spread, and Total tabs switch every game in the list at once. Moneyline is the default.
-  - The two panels show that market type, in the team colors, or violet for Over/Under.
+- Every bet is visible at once on every screen size, phones included.
 - When a game has several spread or total lines, only the most-traded line is shown. If the user already picked a different line, that line is shown instead.
-- If the market type on the panels is missing or has closed, they show a dash instead of a price.
+- If the moneyline is missing or has closed, the panels show a dash instead of a price.
 - Odds refresh from Polymarket about every 15 minutes.
 
 ### Visitor sees which games are live.

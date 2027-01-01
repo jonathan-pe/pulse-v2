@@ -14,12 +14,6 @@ function luminance(rgb: readonly number[]): number {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
 
-// Light team colors (e.g. Steelers gold) fail contrast against white.
-export function contrastTextColor(hex: string): string {
-  const rgb = parseHex(hex)
-  return rgb && luminance(rgb) > 0.45 ? "#1a1a1a" : "#fff"
-}
-
 type Rgb = readonly number[]
 
 const FALLBACK_FILL = [90, 74, 148]
