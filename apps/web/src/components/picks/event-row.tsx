@@ -2,43 +2,20 @@ import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { timeAgo } from "@/lib/format"
-import { buildSides, formatGameTime, type MarketType, type Side } from "@/lib/event-sides"
+import { buildSides, formatGameTime, sideBets, type MarketType, type Side } from "@/lib/event-sides"
 import type { EventWithMarkets } from "@/lib/api"
-import { EmptyCell, MatchupButton, PriceCell } from "./price-cell"
-import { TeamBadge } from "./team-badge"
+import { EmptyMatchup, MatchupButton, PriceCell } from "./price-cell"
 
-const MARKET_COLUMNS: { id: MarketType; label: string }[] = [
+const MARKET_TABS: { id: MarketType; label: string }[] = [
   { id: "moneyline", label: "Moneyline" },
   { id: "spreads", label: "Spread" },
   { id: "totals", label: "Total" },
 ]
 
-function TeamRow({ side }: { side: Side }) {
-  return (
-    <div className="flex items-center gap-3 px-3 py-2">
-      <TeamBadge team={side.team} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{side.team.name}</div>
-        {side.team.record ? <div className="font-mono text-xs text-muted-foreground">{side.team.record}</div> : null}
-      </div>
-      <div className="grid shrink-0 grid-cols-3 gap-1.5">
-        {MARKET_COLUMNS.map(({ id }) => {
-          const outcome = side.outcomes[id]
-          return (
-            <div key={id} className="w-29">
-              {outcome ? <PriceCell outcome={outcome} /> : <EmptyCell />}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 function MarketTabs({ value, onChange }: { value: MarketType; onChange: (value: MarketType) => void }) {
   return (
     <div role="group" aria-label="Market type" className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-card p-1 @lg:hidden">
-      {MARKET_COLUMNS.map(({ id, label }) => (
+      {MARKET_TABS.map(({ id, label }) => (
         <button
           key={id}
           type="button"
@@ -56,23 +33,25 @@ function MarketTabs({ value, onChange }: { value: MarketType; onChange: (value: 
   )
 }
 
-function ColumnHeaders({ label }: { label: string }) {
+function Matchup({ sides, marketType, className }: { sides: [Side, Side]; marketType: MarketType; className: string }) {
   return (
-    <div className="flex items-center gap-3 pb-2 @lg:px-3">
-      <div className="min-w-0 flex-1 text-sm font-bold tracking-wide text-foreground uppercase">{label}</div>
-      <div className="grid shrink-0 grid-cols-3 gap-1.5 text-center text-xs font-bold tracking-wide text-muted-foreground uppercase @max-lg:hidden">
-        {MARKET_COLUMNS.map((column) => (
-          <div key={column.id} className="w-29">
-            {column.label}
-          </div>
-        ))}
-      </div>
+    <div className={cn("flex gap-1.5 p-1.5 pt-0.5", className)}>
+      {sides.map(({ team, outcomes }, i) => {
+        const outcome = outcomes[marketType]
+        const align = i === 0 ? "left" : "right"
+        return outcome ? (
+          <MatchupButton key={i} outcome={outcome} team={marketType === "totals" ? null : team} align={align} />
+        ) : (
+          <EmptyMatchup key={i} name={marketType === "totals" ? null : team.name} align={align} />
+        )
+      })}
     </div>
   )
 }
 
 function EventRow({ data, marketType, showDay }: { data: EventWithMarkets; marketType: MarketType; showDay: boolean }) {
   const sides = buildSides(data)
+  const bets = sideBets(sides)
 
   return (
     <Card className="mb-2 gap-0 overflow-hidden py-0">
@@ -86,18 +65,15 @@ function EventRow({ data, marketType, showDay }: { data: EventWithMarkets; marke
         <div className="px-3 py-1 text-xs font-normal text-muted-foreground">{formatGameTime(data.event.startTime, showDay)}</div>
       )}
 
-      <div className="@max-lg:hidden">
-        {sides.map((side, i) => (
-          <TeamRow key={i} side={side} />
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-1.5 p-1.5 pt-0.5 @lg:hidden">
-        {sides.map((side, i) => {
-          const outcome = side.outcomes[marketType]
-          return outcome ? <MatchupButton key={i} outcome={outcome} /> : <EmptyCell key={i} className="h-24" />
-        })}
-      </div>
+      <Matchup sides={sides} marketType={marketType} className="@lg:hidden" />
+      <Matchup sides={sides} marketType="moneyline" className="@max-lg:hidden" />
+      {bets.length > 0 ? (
+        <div className="grid grid-cols-4 gap-1.5 px-1.5 pb-1.5 @max-lg:hidden">
+          {bets.map((outcome) => (
+            <PriceCell key={`${outcome.market.id}-${outcome.outcomeIndex}`} outcome={outcome} />
+          ))}
+        </div>
+      ) : null}
     </Card>
   )
 }
@@ -116,7 +92,7 @@ export function EventList({
       <MarketTabs value={marketType} onChange={setMarketType} />
       {groups.map((group) => (
         <div key={group.label} className="mb-4">
-          <ColumnHeaders label={group.label} />
+          <div className="pb-2 text-sm font-bold tracking-wide uppercase">{group.label}</div>
           {group.events.map((e) => (
             <EventRow key={e.event.id} data={e} marketType={marketType} showDay={showDay} />
           ))}

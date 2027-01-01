@@ -1,4 +1,4 @@
-import { buildSides, formatGameTime, type Outcome } from "@/lib/event-sides"
+import { buildSides, formatGameTime, sideBets } from "@/lib/event-sides"
 import { findLeague } from "@/lib/sports"
 import type { EventWithMarkets } from "@/lib/api"
 import { FaceOffButton, PriceCell } from "./price-cell"
@@ -9,10 +9,7 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
   if (!left.outcomes.moneyline || !right.outcomes.moneyline) return null
 
   const isToday = new Date(data.event.startTime).toDateString() === new Date().toDateString()
-  const extras = [
-    ...sides.map(({ outcomes }) => outcomes.spreads && { ...outcomes.spreads, topLabel: outcomes.spreads.label }),
-    ...sides.map(({ outcomes }) => outcomes.totals),
-  ].filter((outcome): outcome is Outcome => outcome !== undefined)
+  const bets = sideBets(sides)
 
   return (
     <section className="mb-8">
@@ -25,12 +22,12 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
         </span>
       </div>
       <div className="flex gap-1.5">
-        <FaceOffButton outcome={left.outcomes.moneyline} record={left.team.record} align="left" />
-        <FaceOffButton outcome={right.outcomes.moneyline} record={right.team.record} align="right" />
+        <FaceOffButton outcome={left.outcomes.moneyline} team={left.team} align="left" />
+        <FaceOffButton outcome={right.outcomes.moneyline} team={right.team} align="right" />
       </div>
-      {extras.length > 0 ? (
+      {bets.length > 0 ? (
         <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-          {extras.map((outcome) => (
+          {bets.map((outcome) => (
             <PriceCell key={`${outcome.market.id}-${outcome.outcomeIndex}`} outcome={outcome} />
           ))}
         </div>

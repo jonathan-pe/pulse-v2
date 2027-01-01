@@ -64,19 +64,15 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 
 ### Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 
-- Each game is a card with two team rows. Each row shows the team's logo, name, and season record.
-- If a team has no logo, or the logo fails to load, it shows the team's initials tinted with the team's color (or the app accent if there's no team color). The row layout doesn't shift either way.
-- Each team row has three price cells under the shared column headings Moneyline, Spread, and Total:
-  - **Moneyline:** that team's chance to win.
-  - **Spread:** that team's line (e.g. "−1.5" / "+1.5") above its chance to cover.
-  - **Total:** the top row is "Over N" and the bottom row is "Under N", each above its chance.
+- Each game is a face-off: two panels side by side in the team colors. Each shows the team's logo (if it has one), name, season record, and chance to win, and the likelier team gets the wider panel.
+- The spread and total sit underneath, labelled with the bet they make (e.g. "Magic +7.5", "Over 209.5"). A bet the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
-- Where the list is too narrow for three columns (phones, small windows), one market type shows at a time:
+- Where the list is too narrow for that (phones, small windows), one market type shows at a time:
   - Moneyline, Spread, and Total tabs switch every game in the list at once. Moneyline is the default.
-  - Each game becomes two side-by-side buttons filled with the team colors, or violet for Over/Under.
+  - The two panels show that market type, in the team colors, or violet for Over/Under.
 - When a game has several spread or total lines, only the most-traded line is shown. If the user already picked a different line, that line is shown instead.
-- A market type the game doesn't have, or one that has closed, shows a dash in that cell instead of a price.
+- If the market type on the panels is missing or has closed, they show a dash instead of a price.
 - Odds refresh from Polymarket about every 15 minutes.
 
 ### Visitor sees which games are live.

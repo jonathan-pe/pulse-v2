@@ -116,3 +116,10 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
 
   return [buildSide(0), buildSide(1)]
 }
+
+export function sideBets(sides: [Side, Side]): Outcome[] {
+  return [
+    ...sides.map(({ outcomes }) => outcomes.spreads && { ...outcomes.spreads, topLabel: outcomes.spreads.label }),
+    ...sides.map(({ outcomes }) => outcomes.totals),
+  ].filter((outcome): outcome is Outcome => outcome !== undefined)
+}

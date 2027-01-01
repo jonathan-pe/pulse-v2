@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils"
 import { contrastTextColor, whiteTextFill } from "@/lib/color"
 import { formatPoints } from "@/lib/picks-summary"
 import { useStaging } from "@/hooks/usePicksStaging"
+import type { TeamSummary } from "@/lib/api"
 import type { Outcome } from "@/lib/event-sides"
+import { TeamBadge } from "./team-badge"
 
 const TOTALS_FILL = "#5a4a94"
 
@@ -97,35 +99,47 @@ export function PriceCell({ outcome }: { outcome: Outcome }) {
   )
 }
 
-export function MatchupButton({ outcome }: { outcome: Outcome }) {
-  const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
+type Align = "left" | "right"
+
+export function MatchupButton({ outcome, team, align }: { outcome: Outcome; team: TeamSummary | null; align: Align }) {
+  const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
       {...buttonProps}
-      style={{ backgroundColor: whiteTextFill(outcome.accentColor ?? TOTALS_FILL) }}
+      style={{ backgroundColor: whiteTextFill(outcome.accentColor ?? TOTALS_FILL), flexGrow: chance }}
       className={cn(
-        "flex h-24 min-w-0 flex-col justify-between rounded-lg border-3 p-2.5 text-left text-white outline-none focus-visible:ring-3 focus-visible:ring-ring",
+        "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @lg:h-28 @lg:min-w-[32%] @lg:px-3.5",
+        align === "left" ? "text-left" : "text-right",
         confirmed || isStaged ? "border-foreground" : "border-white/10",
       )}
     >
-      <span className="flex items-start justify-between gap-1">
-        <span className="line-clamp-2 text-sm leading-tight font-bold">{outcome.label}</span>
+      <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
+        {team?.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:line-clamp-1 @lg:text-lg">{outcome.label}</span>
+          {team?.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
+        </span>
         {confirmed ? (
           <span className="shrink-0 rounded-full bg-white p-0.5 text-black">
             <Check className="size-3.5" strokeWidth={3} />
           </span>
         ) : null}
       </span>
-      <span className="flex items-center justify-between gap-1 tabular-nums">
-        <span className="text-2xl leading-none font-extrabold tracking-tight">{percent}</span>
+      <span
+        className={cn(
+          "flex items-center justify-between gap-1 tabular-nums @lg:justify-start @lg:gap-2.5",
+          align === "right" && "flex-row-reverse",
+        )}
+      >
+        <span className="text-2xl leading-none font-extrabold tracking-tight @max-xs:text-xl @lg:text-3xl">{percent}</span>
         <span className="rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold">{winPoints}</span>
       </span>
     </button>
   )
 }
 
-export function FaceOffButton({ outcome, record, align }: { outcome: Outcome; record: string | null; align: "left" | "right" }) {
+export function FaceOffButton({ outcome, team, align }: { outcome: Outcome; team: TeamSummary; align: Align }) {
   const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
@@ -138,12 +152,15 @@ export function FaceOffButton({ outcome, record, align }: { outcome: Outcome; re
         confirmed || isStaged ? "border-foreground" : "border-white/10",
       )}
     >
-      <span className="max-w-full">
+      <span className={cn("flex max-w-full gap-3 max-sm:flex-col", align === "right" && "items-end sm:flex-row-reverse sm:items-start")}>
+        {team.logoUrl ? <TeamBadge team={team} className="bg-white sm:size-14" /> : null}
+        <span className="min-w-0">
         <span className="block text-xl leading-tight font-bold text-balance sm:text-3xl">{outcome.label}</span>
-        {record ? <span className="mt-1 block text-sm">{record}</span> : null}
+        {team.record ? <span className="mt-1 block text-sm">{team.record}</span> : null}
+        </span>
       </span>
       <span className={cn("flex flex-col gap-2.5", align === "left" ? "items-start" : "items-end")}>
-        <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-6xl">{percent}</span>
+        <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl xl:text-6xl">{percent}</span>
         <span className="flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-sm font-bold whitespace-nowrap tabular-nums">
           {confirmed ? <Check className="size-3.5" strokeWidth={3} /> : null}
           {winPoints}
@@ -154,15 +171,16 @@ export function FaceOffButton({ outcome, record, align }: { outcome: Outcome; re
   )
 }
 
-export function EmptyCell({ className }: { className?: string }) {
+export function EmptyMatchup({ name, align }: { name: string | null; align: Align }) {
   return (
     <div
       className={cn(
-        "flex h-14 items-center justify-center rounded-md border border-dashed border-border text-center",
-        className,
+        "flex h-24 min-w-0 flex-1 flex-col justify-between rounded-lg border border-dashed border-border p-2.5 text-muted-foreground",
+        align === "left" ? "items-start text-left" : "items-end text-right",
       )}
     >
-      <span className="font-mono text-base text-muted-foreground/50">—</span>
+      <span className="line-clamp-2 text-sm leading-tight font-bold">{name}</span>
+      <span className="text-2xl leading-none">—</span>
     </div>
   )
 }
