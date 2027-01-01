@@ -74,7 +74,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
 - Every bet is visible at once on every screen size, phones included.
 - When a game has several spread or total lines, only the one closest to 50/50 is shown. If the user already picked a different line, that line is shown instead.
-  - Lines with placeholder prices are left out. When lines 3 or more points apart all sit within 2% of 50%, none of those prices are real yet.
+  - When lines 3 or more points apart all sit within 2% of 50%, the prices aren't real yet, so that bet is left out until they are.
 - If the moneyline is missing or has closed, the panels show a dash instead of a price.
 - Odds refresh from Polymarket about every 15 minutes.
 

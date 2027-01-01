@@ -25,21 +25,18 @@ export function formatGameTime(iso: string, showDay: boolean): string {
 
 const distanceFromEven = (market: MarketWithPick) => Math.abs(Number(market.outcomeAPrice) - 0.5)
 
-// Polymarket opens every line at ~50% whatever its size, so even prices across a wide run of lines are placeholders.
-function withoutPlaceholders(lines: MarketWithPick[]): MarketWithPick[] {
-  const even = lines.filter((m) => distanceFromEven(m) <= 0.02)
-  const sizes = even.map((m) => Math.abs(Number(m.line)))
-  const arePlaceholders = Math.max(...sizes) - Math.min(...sizes) >= 3
-  return arePlaceholders ? lines.filter((m) => !even.includes(m)) : lines
+// Polymarket opens every line at ~50% whatever its size, so even prices across a wide run of lines aren't real odds.
+function hasPlaceholderPrices(lines: MarketWithPick[]): boolean {
+  const evenSizes = lines.filter((m) => distanceFromEven(m) <= 0.02).map((m) => Math.abs(Number(m.line)))
+  return Math.max(...evenSizes) - Math.min(...evenSizes) >= 3
 }
 
 export function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
-  return (
-    lines.find((m) => m.yourPick) ??
-    withoutPlaceholders(lines).toSorted(
-      (a, b) => distanceFromEven(a) - distanceFromEven(b) || Number(b.volume) - Number(a.volume),
-    )[0]
-  )
+  const picked = lines.find((m) => m.yourPick)
+  if (picked || hasPlaceholderPrices(lines)) return picked
+  return lines.toSorted(
+    (a, b) => distanceFromEven(a) - distanceFromEven(b) || Number(b.volume) - Number(a.volume),
+  )[0]
 }
 
 // Outcome order differs across market types, so prices are matched by outcome name, never index.
