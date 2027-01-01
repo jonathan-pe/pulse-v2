@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { matchupFills } from "@/lib/color"
 import { timeAgo } from "@/lib/format"
 import { buildSides, formatGameTime, sideBets, type MarketType, type Side } from "@/lib/event-sides"
 import type { EventWithMarkets } from "@/lib/api"
@@ -11,6 +12,8 @@ const MARKET_TABS: { id: MarketType; label: string }[] = [
   { id: "spreads", label: "Spread" },
   { id: "totals", label: "Total" },
 ]
+
+const TOTALS_FILL = "#5a4a94"
 
 function MarketTabs({ value, onChange }: { value: MarketType; onChange: (value: MarketType) => void }) {
   return (
@@ -34,13 +37,15 @@ function MarketTabs({ value, onChange }: { value: MarketType; onChange: (value: 
 }
 
 function Matchup({ sides, marketType, className }: { sides: [Side, Side]; marketType: MarketType; className: string }) {
+  const fills = marketType === "totals" ? [TOTALS_FILL, TOTALS_FILL] : matchupFills(sides[0].team.color, sides[1].team.color)
+
   return (
     <div className={cn("flex gap-1.5 p-1.5 pt-0.5", className)}>
       {sides.map(({ team, outcomes }, i) => {
         const outcome = outcomes[marketType]
         const align = i === 0 ? "left" : "right"
         return outcome ? (
-          <MatchupButton key={i} outcome={outcome} team={marketType === "totals" ? null : team} align={align} />
+          <MatchupButton key={i} outcome={outcome} team={marketType === "totals" ? null : team} fill={fills[i]!} align={align} />
         ) : (
           <EmptyMatchup key={i} name={marketType === "totals" ? null : team.name} align={align} />
         )

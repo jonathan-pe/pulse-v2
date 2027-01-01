@@ -1,3 +1,4 @@
+import { matchupFills } from "@/lib/color"
 import { buildSides, formatGameTime, sideBets } from "@/lib/event-sides"
 import { findLeague } from "@/lib/sports"
 import type { EventWithMarkets } from "@/lib/api"
@@ -9,6 +10,7 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
   if (!left.outcomes.moneyline || !right.outcomes.moneyline) return null
 
   const isToday = new Date(data.event.startTime).toDateString() === new Date().toDateString()
+  const fills = matchupFills(left.team.color, right.team.color)
   const bets = sideBets(sides)
 
   return (
@@ -22,8 +24,8 @@ export function FeaturedGame({ data }: { data: EventWithMarkets }) {
         </span>
       </div>
       <div className="flex gap-1.5">
-        <FaceOffButton outcome={left.outcomes.moneyline} team={left.team} align="left" />
-        <FaceOffButton outcome={right.outcomes.moneyline} team={right.team} align="right" />
+        <FaceOffButton outcome={left.outcomes.moneyline} team={left.team} fill={fills[0]} align="left" />
+        <FaceOffButton outcome={right.outcomes.moneyline} team={right.team} fill={fills[1]} align="right" />
       </div>
       {bets.length > 0 ? (
         <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">

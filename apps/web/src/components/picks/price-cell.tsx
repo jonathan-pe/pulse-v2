@@ -2,14 +2,12 @@ import { Check } from "lucide-react"
 import { calculateWinPoints } from "@pulse/shared"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { contrastTextColor, whiteTextFill } from "@/lib/color"
+import { contrastTextColor } from "@/lib/color"
 import { formatPoints } from "@/lib/picks-summary"
 import { useStaging } from "@/hooks/usePicksStaging"
 import type { TeamSummary } from "@/lib/api"
 import type { Outcome } from "@/lib/event-sides"
 import { TeamBadge } from "./team-badge"
-
-const TOTALS_FILL = "#5a4a94"
 
 function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentColor, teamLogoUrl, tone }: Outcome) {
   const { staged, stage } = useStaging()
@@ -50,7 +48,7 @@ function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentCo
 }
 
 export function PriceCell({ outcome }: { outcome: Outcome }) {
-  const { topLabel, accentColor, tone } = outcome
+  const { teamName, topLabel, accentColor, tone } = outcome
   const { confirmed, isStaged, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   // Staged text stays foreground: light team colors (e.g. Steelers gold) are illegible on a faint tint.
@@ -90,7 +88,12 @@ export function PriceCell({ outcome }: { outcome: Outcome }) {
                 : "border-border bg-muted/40 hover:bg-muted",
       )}
     >
-      {topLabel ? <span className="text-left font-mono text-xs font-semibold opacity-70">{topLabel}</span> : null}
+      {topLabel ? (
+        <span className="flex gap-1 font-mono text-xs font-semibold opacity-70">
+          {teamName ? <span className="truncate">{teamName}</span> : null}
+          <span className="shrink-0">{topLabel}</span>
+        </span>
+      ) : null}
       <span className="flex items-baseline justify-between gap-1 font-mono tabular-nums">
         <span className="text-base font-bold">{percent}</span>
         <span className={cn("text-xs font-bold", !confirmed && "text-primary")}>{winPoints}</span>
@@ -101,15 +104,25 @@ export function PriceCell({ outcome }: { outcome: Outcome }) {
 
 type Align = "left" | "right"
 
-export function MatchupButton({ outcome, team, align }: { outcome: Outcome; team: TeamSummary | null; align: Align }) {
+export function MatchupButton({
+  outcome,
+  team,
+  fill,
+  align,
+}: {
+  outcome: Outcome
+  team: TeamSummary | null
+  fill: string
+  align: Align
+}) {
   const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
       {...buttonProps}
-      style={{ backgroundColor: whiteTextFill(outcome.accentColor ?? TOTALS_FILL), flexGrow: chance }}
+      style={{ backgroundColor: fill, flexGrow: chance }}
       className={cn(
-        "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @lg:h-28 @lg:min-w-[32%] @lg:px-3.5",
+        "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @lg:h-30 @lg:min-w-[32%] @lg:px-3.5",
         align === "left" ? "text-left" : "text-right",
         confirmed || isStaged ? "border-foreground" : "border-white/10",
       )}
@@ -117,7 +130,7 @@ export function MatchupButton({ outcome, team, align }: { outcome: Outcome; team
       <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
         {team?.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:line-clamp-1 @lg:text-lg">{outcome.label}</span>
+          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:text-lg @lg:leading-tight">{outcome.label}</span>
           {team?.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
         </span>
         {confirmed ? (
@@ -139,13 +152,23 @@ export function MatchupButton({ outcome, team, align }: { outcome: Outcome; team
   )
 }
 
-export function FaceOffButton({ outcome, team, align }: { outcome: Outcome; team: TeamSummary; align: Align }) {
+export function FaceOffButton({
+  outcome,
+  team,
+  fill,
+  align,
+}: {
+  outcome: Outcome
+  team: TeamSummary
+  fill: string
+  align: Align
+}) {
   const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
 
   return (
     <button
       {...buttonProps}
-      style={{ backgroundColor: whiteTextFill(outcome.accentColor ?? TOTALS_FILL), flexGrow: chance }}
+      style={{ backgroundColor: fill, flexGrow: chance }}
       className={cn(
         "flex min-h-44 min-w-[42%] basis-0 flex-col justify-between gap-4 rounded-2xl border-4 p-3.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring sm:min-h-52 sm:min-w-56 sm:p-5",
         align === "left" ? "items-start text-left" : "items-end text-right",

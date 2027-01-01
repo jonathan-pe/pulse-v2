@@ -46,6 +46,7 @@ export interface Outcome {
   eventTitle: string
   label: string
   topLabel?: string
+  teamName?: string
   accentColor?: string | null
   teamLogoUrl?: string | null
   tone?: "win" | "destructive"
@@ -119,7 +120,7 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
 
 export function sideBets(sides: [Side, Side]): Outcome[] {
   return [
-    ...sides.map(({ outcomes }) => outcomes.spreads && { ...outcomes.spreads, topLabel: outcomes.spreads.label }),
+    ...sides.map(({ team, outcomes }) => outcomes.spreads && { ...outcomes.spreads, teamName: team.name }),
     ...sides.map(({ outcomes }) => outcomes.totals),
   ].filter((outcome): outcome is Outcome => outcome !== undefined)
 }

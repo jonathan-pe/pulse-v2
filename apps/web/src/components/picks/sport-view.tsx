@@ -39,7 +39,7 @@ export function SportView({
     <StagingProvider>
       <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
         <h1 className="mt-0 mb-6 text-2xl font-medium">{title}</h1>
-        <div className="grid grid-cols-[220px_minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]">
+        <div className="grid grid-cols-[220px_minmax(0,1fr)_380px] items-start gap-5 max-xl:grid-cols-[minmax(0,1fr)_380px] max-lg:grid-cols-[minmax(0,1fr)]">
           <LeagueRail events={allEvents} selectedLeague={selectedLeague} />
 
           <div>

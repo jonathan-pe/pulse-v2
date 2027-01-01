@@ -36,7 +36,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - On phones and small windows these links sit on their own row, which scrolls sideways.
 - A sport page (e.g. Basketball) shows open games from every league in that sport
 - A league page (e.g. NBA) shows only that league's games.
-- Both pages have a "Leagues" side list with every league that has open games and a count of its open games
+- Both pages have a "Leagues" side list with every league that has open games and a count of its open games. Below 1280 px wide it is hidden, since the header has the same links.
   - The current league is highlighted on a league page.
 - Games are grouped under date headings (e.g. "Tue, September 23") in the visitor's local time zone, earliest first.
 - Only games open for picks are shown
@@ -65,6 +65,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ### Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 
 - Each game is a face-off: two panels side by side in the team colors. Each shows the team's logo (if it has one), name, season record, and chance to win, and the likelier team gets the wider panel.
+  - When both teams have nearly the same color, the second team gets a darker or lighter shade of its own so the panels stay distinct.
 - The spread and total sit underneath, labelled with the bet they make (e.g. "Magic +7.5", "Over 209.5"). A bet the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
