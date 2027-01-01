@@ -5,19 +5,7 @@ import { cn } from "@/lib/utils"
 import { contrastTextColor, whiteTextFill } from "@/lib/color"
 import { formatPoints } from "@/lib/picks-summary"
 import { useStaging } from "@/hooks/usePicksStaging"
-import type { MarketWithPick } from "@/lib/api"
-
-export interface Outcome {
-  market: MarketWithPick
-  outcomeIndex: 0 | 1
-  eventId: string
-  eventTitle: string
-  label: string
-  topLabel?: string
-  accentColor?: string | null
-  teamLogoUrl?: string | null
-  tone?: "win" | "destructive"
-}
+import type { Outcome } from "@/lib/event-sides"
 
 const TOTALS_FILL = "#5a4a94"
 
@@ -30,6 +18,7 @@ function useOutcome({ market, outcomeIndex, eventId, eventTitle, label, accentCo
   const winPoints = formatPoints(calculateWinPoints(Number(price)))
 
   return {
+    chance: Number(price),
     confirmed,
     isStaged,
     percent,
@@ -131,6 +120,35 @@ export function MatchupButton({ outcome }: { outcome: Outcome }) {
       <span className="flex items-center justify-between gap-1 tabular-nums">
         <span className="text-2xl leading-none font-extrabold tracking-tight">{percent}</span>
         <span className="rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold">{winPoints}</span>
+      </span>
+    </button>
+  )
+}
+
+export function FaceOffButton({ outcome, record, align }: { outcome: Outcome; record: string | null; align: "left" | "right" }) {
+  const { confirmed, isStaged, chance, percent, winPoints, buttonProps } = useOutcome(outcome)
+
+  return (
+    <button
+      {...buttonProps}
+      style={{ backgroundColor: whiteTextFill(outcome.accentColor ?? TOTALS_FILL), flexGrow: chance }}
+      className={cn(
+        "flex min-h-44 min-w-[42%] basis-0 flex-col justify-between gap-4 rounded-2xl border-4 p-3.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring sm:min-h-52 sm:min-w-56 sm:p-5",
+        align === "left" ? "items-start text-left" : "items-end text-right",
+        confirmed || isStaged ? "border-foreground" : "border-white/10",
+      )}
+    >
+      <span className="max-w-full">
+        <span className="block text-xl leading-tight font-bold text-balance sm:text-3xl">{outcome.label}</span>
+        {record ? <span className="mt-1 block text-sm">{record}</span> : null}
+      </span>
+      <span className={cn("flex flex-col gap-2.5", align === "left" ? "items-start" : "items-end")}>
+        <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-6xl">{percent}</span>
+        <span className="flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-sm font-bold whitespace-nowrap tabular-nums">
+          {confirmed ? <Check className="size-3.5" strokeWidth={3} /> : null}
+          {winPoints}
+          <span className="max-sm:hidden">if they win</span>
+        </span>
       </span>
     </button>
   )

@@ -1,5 +1,5 @@
-import { Link, useRouterState } from '@tanstack/react-router'
-import { ChevronDown, LogOut, Search, Ticket } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { LogOut, Ticket } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,12 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
 import { Logo } from '@/components/logo'
 import { useAuth } from '@/hooks/useAuth'
-import { useLeagueDirectory } from '@/hooks/useLeagueDirectory'
+import { useOpenLeagues } from '@/hooks/useOpenLeagues'
 import { cn } from '@/lib/utils'
-import { compactVolume } from '@/lib/format'
+import { useRecentForm } from '@/hooks/usePicks'
+import { formatPoints } from '@/lib/picks-summary'
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -24,50 +24,54 @@ function initials(name: string): string {
   return chars.join('').toUpperCase()
 }
 
-function SportsNav() {
-  const sportGroups = useLeagueDirectory()
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const isActive = pathname === '/' || pathname.startsWith('/sports')
+const NAV_LINK =
+  'flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground'
+
+function MainNav() {
+  const { user } = useAuth()
+  const leagues = useOpenLeagues()
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className={cn(
-              'flex items-center gap-1 text-base font-semibold transition-colors',
-              isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            Sports
-            <ChevronDown className="size-3.5" />
-          </button>
-        }
-      />
-      <DropdownMenuContent align="start" className="w-80">
-        {sportGroups.map(({ sport, leagues }, i) => (
-          <DropdownMenuGroup key={sport.id}>
-            {i > 0 ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuLabel className="px-2.5 pt-2 pb-1.5 text-xs font-bold tracking-wide uppercase">
-              {sport.label}
-            </DropdownMenuLabel>
-            {leagues.map(({ league, volume }) => (
-              <DropdownMenuItem
-                key={league.id}
-                render={<Link to="/sports/$sport/$league" params={{ sport: league.sport, league: league.id }} />}
-                className="px-2.5 py-2"
-              >
-                <span className="font-semibold">{league.label}</span>
-                <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-                  {compactVolume.format(volume)} vol
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <nav
+      aria-label="Main"
+      className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] max-lg:order-last max-lg:-mx-1 max-lg:basis-full"
+    >
+      <Link to="/" activeOptions={{ exact: true }} className={NAV_LINK}>
+        Home
+      </Link>
+      {leagues.map((league) => (
+        <Link
+          key={league.id}
+          to="/sports/$sport/$league"
+          params={{ sport: league.sport, league: league.id }}
+          className={NAV_LINK}
+        >
+          {league.label}
+        </Link>
+      ))}
+      {user ? (
+        <Link to="/picks" activeOptions={{ includeSearch: false }} className={NAV_LINK}>
+          My Picks
+        </Link>
+      ) : null}
+    </nav>
+  )
+}
+
+function PointsPill() {
+  const form = useRecentForm()
+  if (!form || form.points.length === 0) return null
+
+  const { totalPoints } = form.stats
+  return (
+    <Link
+      to="/picks"
+      aria-label={`${formatPoints(totalPoints)} total points`}
+      className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm transition-colors hover:border-primary/40"
+    >
+      <span className={cn('font-bold tabular-nums', totalPoints >= 0 ? 'text-win' : 'text-loss')}>{formatPoints(totalPoints)}</span>
+      <span className="text-muted-foreground">pts</span>
+    </Link>
   )
 }
 
@@ -76,7 +80,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex w-full max-w-[90rem] items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2 font-heading text-xl font-medium transition-opacity hover:opacity-80"
@@ -85,12 +89,10 @@ export function Header() {
           Pulse
         </Link>
 
-        <div className="relative mx-auto w-full max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input disabled placeholder="Search Pulse… (coming soon)" className="pl-9 text-base" />
-        </div>
+        <MainNav />
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 max-lg:ml-auto">
+          <PointsPill />
           {isPending ? null : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -134,10 +136,6 @@ export function Header() {
           )}
         </div>
       </div>
-
-      <nav className="mx-auto flex w-full max-w-[90rem] items-center gap-5 px-4 py-2">
-        <SportsNav />
-      </nav>
     </header>
   )
 }

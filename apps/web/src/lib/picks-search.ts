@@ -2,6 +2,7 @@ import type { PickOutcomeStatus } from '@/lib/api'
 
 export const DEFAULT_LIMIT = 20
 export const MAX_LIMIT = 50
+export const RECENT_FORM_COUNT = 14
 
 export type SortField = 'date' | 'points' | 'odds'
 export type SortDir = 'asc' | 'desc'

@@ -166,7 +166,7 @@ function DesktopSlip({ entries }: { entries: StagedPick[] }) {
   const totals = slipTotals(entries)
 
   return (
-    <div className="sticky top-24 overflow-hidden rounded-2xl bg-card shadow-sm max-lg:hidden">
+    <div className="sticky top-20 overflow-hidden rounded-2xl bg-card shadow-sm max-lg:hidden">
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
         <span className="flex items-center gap-1.5 font-semibold">
           <Ticket className="size-4 text-muted-foreground" />

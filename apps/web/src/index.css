@@ -287,3 +287,12 @@ p {
     opacity: 0.35;
   }
 }
+
+@keyframes pulse-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

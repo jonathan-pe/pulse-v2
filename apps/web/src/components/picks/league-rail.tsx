@@ -17,7 +17,7 @@ export function LeagueRail({
   const activeLeagues = LEAGUES.filter((l) => (counts.get(l.id) ?? 0) > 0)
 
   return (
-    <nav className="rounded-xl bg-card p-2 shadow-sm">
+    <nav className="rounded-xl bg-card p-2 shadow-sm max-lg:hidden">
       <div className="mb-1 px-2.5 pt-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
         Leagues
       </div>

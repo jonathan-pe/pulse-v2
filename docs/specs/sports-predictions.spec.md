@@ -7,7 +7,8 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ## Requirements
 
 - Visitor can browse upcoming games by sport and league.
-- Visitor sees popular games and active leagues on the home page.
+- Visitor sees popular games on the home page.
+- User sees their recent form on the home page.
 - Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 - Visitor sees which games are live.
 - Visitor can build picks in a pick slip before confirming them.
@@ -31,8 +32,8 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ### Visitor can browse upcoming games by sport and league.
 
 - Supported leagues, grouped by sport (e.g. Basketball (NBA, WNBA), Football (NFL), Hockey (NHL), Baseball (MLB))
-- The header's "Sports" menu lists only leagues that currently have open games, grouped under their sport
-  - Each league links to its league page.
+- The header links to Home and to every league that currently has open games. Signed in, it also links to My Picks.
+  - On phones and small windows these links sit on their own row, which scrolls sideways.
 - A sport page (e.g. Basketball) shows open games from every league in that sport
 - A league page (e.g. NBA) shows only that league's games.
 - Both pages have a "Leagues" side list with every league that has open games and a count of its open games
@@ -46,13 +47,20 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - If games fail to load: "Couldn't load markets. Try refreshing."
 - Browsing never requires signing in.
 
-### Visitor sees popular games and active leagues on the home page.
+### Visitor sees popular games on the home page.
 
 - "Popular" shows up to 6 open games from any league, ranked by the game's total market volume, highest first.
-- "What's moving" shows up to 6 leagues that have open games and have the most market volume
-  - Each links to its league page.
+- The most popular game is featured at the top as a face-off: one panel per team in its team color, sized by its chance to win. Its spread and total sit underneath.
+  - If that game has no open moneyline, nothing is featured and it's listed with the rest.
 - The pick slip sits beside the Popular games and works exactly as it does on sport and league pages.
 - Empty and error messages match the sport and league pages.
+
+### User sees their recent form on the home page.
+
+- The "pulse line" draws the user's 14 most recent settled picks, oldest first. A win spikes up, a loss dips down, and a taller spike means more points.
+- Next to it are the user's overall record and total points, linking to My Picks.
+- The header shows total points on every page.
+- With nothing settled yet, or signed out, neither is shown.
 
 ### Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 
