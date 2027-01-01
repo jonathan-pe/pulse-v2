@@ -67,7 +67,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - Each game is a face-off: two panels side by side in the team colors. Each shows the team's logo (if it has one), name, season record, and chance to win, and the likelier team gets the wider panel.
   - When both teams have nearly the same color, the second team gets a darker or lighter shade of its own so the panels stay distinct.
 - Each team's spread is a darker strip attached to the bottom of its panel, in the team's color and the same width, labeled "spread".
-- The total is a neutral row under that, with Over on the left and Under on the right.
+- The total is a neutral row under that, with Under on the left and Over on the right.
 - A picked side fills with its full color and gets an outline: the team's color for a spread, violet for a total. A picked spread also detaches from the panel above it, so it doesn't look like a moneyline pick.
 - A bet the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").

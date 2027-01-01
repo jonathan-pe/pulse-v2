@@ -74,8 +74,8 @@ function TotalButton({ outcome, align }: { outcome: Outcome; align: "left" | "ri
 
 export function BetRows({ sides: [left, right], featured = false }: { sides: [Side, Side]; featured?: boolean }) {
   const fills = matchupFills(left.team.color, right.team.color)
-  const { moneyline: leftMoneyline, spreads: leftSpread, totals: over } = left.outcomes
-  const { moneyline: rightMoneyline, spreads: rightSpread, totals: under } = right.outcomes
+  const { moneyline: leftMoneyline, spreads: leftSpread, totals: under } = left.outcomes
+  const { moneyline: rightMoneyline, spreads: rightSpread, totals: over } = right.outcomes
 
   return (
     <>
@@ -85,10 +85,10 @@ export function BetRows({ sides: [left, right], featured = false }: { sides: [Si
           <SpreadButton outcome={rightSpread} moneyline={rightMoneyline} fill={fills[1]} align="right" featured={featured} />
         </div>
       ) : null}
-      {over && under ? (
+      {under && over ? (
         <div role="group" aria-label="Total" className="mt-1.5 grid grid-cols-2 gap-1.5">
-          <TotalButton outcome={over} align="left" />
-          <TotalButton outcome={under} align="right" />
+          <TotalButton outcome={under} align="left" />
+          <TotalButton outcome={over} align="right" />
         </div>
       ) : null}
     </>

@@ -81,7 +81,7 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
   function buildSide(row: 0 | 1): Side {
     const team = row === 0 ? event.teamA : event.teamB
     const teamName = teamNames[row]
-    const totalName = row === 0 ? "Over" : "Under"
+    const totalName = row === 0 ? "Under" : "Over"
     const shared = { eventId: event.id, eventTitle: event.title }
     const teamIdentity = { accentColor: team.color, teamLogoUrl: team.logoUrl }
 
@@ -117,7 +117,7 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
                 outcomeIndex: totalIndex,
                 topLabel: totalLabel,
                 label: totalLabel,
-                tone: row === 0 ? "win" : "destructive",
+                tone: totalName === "Over" ? "win" : "destructive",
               }
             : undefined,
       },
