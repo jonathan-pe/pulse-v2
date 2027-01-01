@@ -111,7 +111,7 @@ function readBets([left, right]: [Side, Side]): Bets {
 
 function BigNumberBets({ spread, total, fills }: Bets) {
   return (
-    <div className="mt-3 grid gap-3 @2xl:grid-cols-2">
+    <div className="mt-3 grid gap-3 @2xl:grid-cols-2 @2xl:*:only:col-span-2">
       {spread ? (
         <div role="group" aria-label="Spread">
           <div className="mb-1.5 text-center text-sm font-semibold text-muted-foreground">Spread</div>
@@ -217,7 +217,7 @@ function QuestionBets({ spread, total, fills }: Bets) {
   const underdog = favorite === 0 ? 1 : 0
 
   return (
-    <div className="mt-4 grid gap-x-6 gap-y-5 @lg:grid-cols-2">
+    <div className="mt-4 grid gap-x-6 gap-y-5 @lg:grid-cols-2 @lg:*:only:col-span-2">
       {spread ? (
         <Question
           text={`Will the ${spread[favorite].teamName} win by ${atLeast(Math.abs(signedLine(spread[favorite])))}?`}
@@ -265,15 +265,10 @@ function AttachedBets({ spread, total, fills, sides, featured }: Bets & { sides:
                 )}
               >
                 {({ percent, points, check }) => (
-                  <span
-                    className={cn(
-                      "flex flex-col @lg:flex-row @lg:flex-wrap @lg:items-baseline @lg:justify-between @lg:gap-x-2 tabular-nums",
-                      i === 1 && "@lg:flex-row-reverse",
-                    )}
-                  >
+                  <span className="flex flex-col tabular-nums">
                     <span className="text-xl leading-tight font-extrabold">
                       {check} {outcome.topLabel}
-                      <span className="ml-1.5 text-sm font-semibold @max-2xl:hidden">spread</span>
+                      <span className="ml-1.5 text-sm font-semibold">spread</span>
                     </span>
                     <span className="text-sm font-semibold">
                       {percent} · {points}
