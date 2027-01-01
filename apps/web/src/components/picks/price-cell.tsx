@@ -130,7 +130,7 @@ export function MatchupButton({
       <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
         {team?.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:text-lg @lg:leading-tight">{outcome.label}</span>
+          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:text-base @2xl:text-lg @2xl:leading-tight">{outcome.label}</span>
           {team?.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
         </span>
         {confirmed ? (

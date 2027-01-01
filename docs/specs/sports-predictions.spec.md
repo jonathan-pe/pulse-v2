@@ -36,7 +36,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - On phones and small windows these links sit on their own row, which scrolls sideways.
 - A sport page (e.g. Basketball) shows open games from every league in that sport
 - A league page (e.g. NBA) shows only that league's games.
-- Both pages have a "Leagues" side list with every league that has open games and a count of its open games. Below 1280 px wide it is hidden, since the header has the same links.
+- Both pages have a "Leagues" side list with every league that has open games and a count of its open games. Below 1400 px wide it is hidden, since the header has the same links.
   - The current league is highlighted on a league page.
 - Games are grouped under date headings (e.g. "Tue, September 23") in the visitor's local time zone, earliest first.
 - Only games open for picks are shown
