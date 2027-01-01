@@ -1,4 +1,4 @@
-import { EventRow, MarketColumnHeaders } from "@/components/picks/event-row"
+import { EventList } from "@/components/picks/event-row"
 import { LeagueRail } from "@/components/picks/league-rail"
 import { PickSlip } from "@/components/picks/pick-slip"
 import { useMarkets } from "@/hooks/usePicks"
@@ -39,7 +39,7 @@ export function SportView({
     <StagingProvider>
       <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
         <h1 className="mt-0 mb-6 text-2xl font-medium">{title}</h1>
-        <div className="grid grid-cols-[220px_minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-1">
+        <div className="grid grid-cols-[220px_minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]">
           <LeagueRail events={allEvents} selectedLeague={selectedLeague} />
 
           <div>
@@ -48,14 +48,7 @@ export function SportView({
             {!isPending && !isError && events.length === 0 ? (
               <p className="text-sm text-muted-foreground">No open games right now. Check back closer to game time.</p>
             ) : null}
-            {groups.map((group) => (
-              <div key={group.label} className="mb-4">
-                <MarketColumnHeaders label={group.label} />
-                {group.events.map((e) => (
-                  <EventRow key={e.event.id} data={e} />
-                ))}
-              </div>
-            ))}
+            {groups.length > 0 ? <EventList groups={groups} /> : null}
           </div>
 
           <PickSlip />
