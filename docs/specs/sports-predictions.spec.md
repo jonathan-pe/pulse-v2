@@ -36,6 +36,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - On phones and small windows these links sit on their own row, which scrolls sideways.
 - A sport page (e.g. Basketball) shows open games from every league in that sport
 - A league page (e.g. NBA) shows only that league's games.
+- Games sit two across, or one across on phones and small windows.
 - Games are grouped under date headings (e.g. "Tue, September 23") in the visitor's local time zone, earliest first.
 - Only games open for picks are shown
   - A game disappears once it starts or once its markets close.
@@ -50,7 +51,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - "Popular" shows up to 6 open games from any league, ranked by the game's total market volume, highest first.
 - The most popular game is featured at the top as a face-off: one panel per team in its team color, sized by its chance to win. Its spread and total sit underneath, as they do for every game.
   - If that game has no open moneyline, nothing is featured and it's listed with the rest.
-- The pick slip sits beside the Popular games and works exactly as it does on sport and league pages.
+- The pick slip works exactly as it does on sport and league pages.
 - Empty and error messages match the sport and league pages.
 
 ### User sees their recent form on the home page.
@@ -87,27 +88,25 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - Clicking a price stages it and the pick is added to the pick slip
 - A user can stage several markets from the same game (e.g. moneyline and total)
   - The moneyline and the spread can't be combined, because a dominant team usually covers both. Staging one takes the other out of the slip. Either one can go with the total.
-- The slip groups staged picks by game, in the order each game was first staged
-- Each slip entry shows:
-  - team badge (or an up/down arrow for Over/Under)
+- The slip is a bar fixed to the bottom of the screen on every page with games. It appears once something is staged.
+- Staged picks sit in one row, in the order they were staged. The row scrolls sideways when they don't fit, and moves to the newest pick as it's added.
+- Each slip entry is a block in the team's color (violet for a total) and shows:
   - pick (e.g. "Lakers −1.5", "Over 224.5")
-  - market type
   - current price as a percentage
+  - market type, or for a total, which game it's on
   - points if it hits and points if it misses
   - remove button
-- The slip header shows how many picks are staged.
-- Below the entries, the slip totals the points if every pick hits and if every pick misses.
-- On phones and small windows, the slip is a bar fixed to the bottom of the screen with the pick count, both totals, and the confirm button. It appears once something is staged, and tapping it opens the full list.
+- Next to the entries, the slip totals the points if every pick hits and if every pick misses. The confirm button shows how many picks are staged.
 - "Clear" removes every staged pick.
-- Signed-out visitors can stage picks. The slip then shows "Sign in to confirm your picks." with "Sign in" and "Clear" instead of a confirm button.
+- Signed-out visitors can stage picks. The slip then shows "Sign in to confirm" ("Sign in" on phones) instead of the confirm button.
 
 ### User can confirm staged picks, locking in the odds shown at that moment.
 
 - "Confirm N picks" (or "Confirm 1 pick") submits every staged pick
 - Each pick succeeds or fails on its own
   - Successful picks leave the slip and show as confirmed on the game
-  - The slip then shows "Locked in" with the confirmed picks at the odds that were recorded, the points if they all hit, and a link to My Picks. It stays until it's dismissed or another price is clicked.
-  - Failed picks stay in the slip with the reason underneath (e.g. the market locked because the game started).
+  - The slip then shows "Locked in" with the confirmed picks at the odds that were recorded, the points if they all hit, and a link to My Picks. It sits above the bar, or in its place when nothing is left to confirm. It stays until it's dismissed or another price is clicked.
+  - Failed picks stay in the slip with the reason underneath (e.g. the market locked because the game started), and the slip says how many failed.
 - Picks staged while a confirm is in progress are kept and aren't also submitted
 - The odds recorded for a pick are the market's odds at the moment of confirming
 - A user holds at most one pick per market, and at most one moneyline or spread pick per game.

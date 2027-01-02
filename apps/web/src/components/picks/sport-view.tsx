@@ -1,5 +1,5 @@
 import { EventList } from "@/components/picks/event-row"
-import { WithPickSlip } from "@/components/picks/pick-slip"
+import { PickSlip } from "@/components/picks/pick-slip"
 import { useMarkets } from "@/hooks/usePicks"
 import { StagingProvider } from "@/hooks/usePicksStaging"
 import type { EventWithMarkets } from "@/lib/api"
@@ -35,14 +35,13 @@ export function SportView({
     <StagingProvider>
       <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
         <h1 className="mt-0 mb-6 text-2xl font-medium">{title}</h1>
-        <WithPickSlip>
-          {isPending ? <p className="text-sm text-muted-foreground">Loading markets…</p> : null}
-          {isError ? <p className="text-sm text-destructive">Couldn't load markets. Try refreshing.</p> : null}
-          {!isPending && !isError && events.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No open games right now. Check back closer to game time.</p>
-          ) : null}
-          {groups.length > 0 ? <EventList groups={groups} /> : null}
-        </WithPickSlip>
+        {isPending ? <p className="text-sm text-muted-foreground">Loading markets…</p> : null}
+        {isError ? <p className="text-sm text-destructive">Couldn't load markets. Try refreshing.</p> : null}
+        {!isPending && !isError && events.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No open games right now. Check back closer to game time.</p>
+        ) : null}
+        {groups.length > 0 ? <EventList groups={groups} /> : null}
+        <PickSlip />
       </div>
     </StagingProvider>
   )

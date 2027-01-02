@@ -1,11 +1,9 @@
 import { matchupFills } from "@/lib/color"
-import { cn } from "@/lib/utils"
 import { timeAgo } from "@/lib/format"
 import { buildSides, formatGameTime } from "@/lib/event-sides"
 import type { EventWithMarkets } from "@/lib/api"
 import { BetRows } from "./bet-rows"
 import { EmptyMatchup, MatchupButton } from "./price-cell"
-import { useSlipDesign } from "./slip-design"
 
 function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean }) {
   const sides = buildSides(data)
@@ -45,13 +43,12 @@ export function EventList({
   groups: { label: string; events: EventWithMarkets[] }[]
   showDay?: boolean
 }) {
-  const isWide = useSlipDesign() === "c"
   return (
     <div className="flex flex-col gap-10">
       {groups.map((group) => (
         <section key={group.label}>
           <h2 className="mt-0 mb-4 text-lg font-bold">{group.label}</h2>
-          <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8", isWide && "lg:grid-cols-[repeat(2,minmax(0,1fr))]")}>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
             {group.events.map((e) => (
               <EventRow key={e.event.id} data={e} showDay={showDay} />
             ))}
