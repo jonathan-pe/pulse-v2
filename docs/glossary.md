@@ -9,7 +9,7 @@ Shared terms used across the [specs](specs/). A spec's own `## Terminology` sect
 - **Volume**: how much has been traded on Polymarket for a game or market. Used only to rank popularity, never in scoring.
 - **Pick**: a user's confirmed side on one market, with the odds locked in at confirmation. One per user per market, and only one moneyline or spread pick per game.
 - **Staged pick**: a side sitting in the pick slip that hasn't been confirmed yet. It isn't saved and doesn't count.
-- **Pick slip**: the panel where staged picks are reviewed, then confirmed or cleared.
+- **Pick slip**: the bar at the bottom of the screen where staged picks are reviewed, then confirmed or cleared.
 - **Lock**: the point after which a market can't be picked, switched, or have its pick removed. That's when the game starts or the market closes, whichever comes first.
 - **Pick status**:
   - **Upcoming**: not locked yet.

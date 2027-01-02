@@ -10,7 +10,7 @@ function EventRow({ data, showDay }: { data: EventWithMarkets; showDay: boolean 
   const fills = matchupFills(sides[0].team.color, sides[1].team.color)
 
   return (
-    <article aria-label={data.event.title}>
+    <article aria-label={data.event.title} className="@container">
       {data.event.isLive ? (
         <div className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-ember">
           <span className="size-1.5 shrink-0 rounded-full bg-ember motion-safe:animate-[pulse-dot_1.4s_ease-in-out_infinite]" />
@@ -44,11 +44,11 @@ export function EventList({
   showDay?: boolean
 }) {
   return (
-    <div className="@container flex flex-col gap-10">
+    <div className="flex flex-col gap-10">
       {groups.map((group) => (
         <section key={group.label}>
           <h2 className="mt-0 mb-4 text-lg font-bold">{group.label}</h2>
-          <div className="flex flex-col gap-8">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
             {group.events.map((e) => (
               <EventRow key={e.event.id} data={e} showDay={showDay} />
             ))}

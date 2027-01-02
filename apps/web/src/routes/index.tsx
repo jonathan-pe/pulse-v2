@@ -52,15 +52,11 @@ function HomeComponent() {
       ) : null}
       {events.length > 0 ? (
         <StagingProvider>
-          <div className="mb-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]">
-            <div>
-              {hasFeatured ? <FeaturedGame data={popular[0]!} /> : null}
-              {listed.length > 0 ? (
-                <EventList groups={[{ label: hasFeatured ? 'More popular games' : 'Popular', events: listed }]} showDay />
-              ) : null}
-            </div>
-            <PickSlip />
-          </div>
+          {hasFeatured ? <FeaturedGame data={popular[0]!} /> : null}
+          {listed.length > 0 ? (
+            <EventList groups={[{ label: hasFeatured ? 'More popular games' : 'Popular', events: listed }]} showDay />
+          ) : null}
+          <PickSlip />
         </StagingProvider>
       ) : null}
     </div>

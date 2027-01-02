@@ -71,16 +71,16 @@ export function MatchupButton({
       {...buttonProps}
       style={{ backgroundColor: fill, flexGrow: chance }}
       className={cn(
-        "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @lg:h-30 @lg:min-w-[32%] @lg:px-3.5",
+        "flex h-24 min-w-[42%] basis-0 flex-col justify-between rounded-lg border-3 p-2.5 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring @max-xs:min-w-[46%] @max-xs:p-2 @xl:h-30 @xl:min-w-[32%] @xl:px-3.5",
         align === "left" ? "text-left" : "text-right",
         picked ? "border-foreground" : "border-white/10",
       )}
     >
       <span className={cn("flex items-start gap-2.5", align === "right" && "flex-row-reverse")}>
-        {team.logoUrl ? <TeamBadge team={team} className="bg-white @max-lg:hidden" /> : null}
+        {team.logoUrl ? <TeamBadge team={team} className="bg-white @max-xl:hidden" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm leading-tight font-bold @lg:text-base @2xl:text-lg @2xl:leading-tight">{outcome.label}</span>
-          {team.record ? <span className="block text-xs @max-lg:hidden">{team.record}</span> : null}
+          <span className="line-clamp-2 text-sm leading-tight font-bold @xl:text-base @2xl:text-lg @2xl:leading-tight">{outcome.label}</span>
+          {team.record ? <span className="block text-xs @max-xl:hidden">{team.record}</span> : null}
         </span>
         {confirmed ? (
           <span className="shrink-0 rounded-full bg-white p-0.5 text-black">
@@ -90,11 +90,11 @@ export function MatchupButton({
       </span>
       <span
         className={cn(
-          "flex items-center justify-between gap-1 tabular-nums @lg:justify-start @lg:gap-2.5",
+          "flex items-center justify-between gap-1 tabular-nums @xl:justify-start @xl:gap-2.5",
           align === "right" && "flex-row-reverse",
         )}
       >
-        <span className="text-2xl leading-none font-extrabold tracking-tight @max-xs:text-xl @lg:text-3xl">{percent}</span>
+        <span className="text-2xl leading-none font-extrabold tracking-tight @max-xs:text-xl @xl:text-3xl">{percent}</span>
         <span className="rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
           {winPoints}
           <span className="@max-2xl:hidden"> pts</span>

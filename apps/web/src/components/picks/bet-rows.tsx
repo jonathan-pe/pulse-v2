@@ -30,7 +30,7 @@ function SpreadButton({
       style={{ flexGrow: panelWidth, backgroundColor: picked ? fill : `color-mix(in oklab, ${fill} 62%, black)` }}
       className={cn(
         "flex min-w-[42%] basis-0 flex-col border-3 px-2.5 pb-2 text-white tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring",
-        featured ? "sm:min-w-56 sm:px-5" : "@max-xs:min-w-[46%] @lg:min-w-[32%] @lg:px-3.5",
+        featured ? "sm:min-w-56 sm:px-5" : "@max-xs:min-w-[46%] @xl:min-w-[32%] @xl:px-3.5",
         align === "left" ? "items-start text-left" : "items-end text-right",
         picked ? "mt-4 rounded-xl border-foreground pt-1" : "rounded-b-xl border-transparent pt-5 hover:border-foreground/25",
       )}
@@ -56,7 +56,7 @@ function TotalButton({ outcome, align }: { outcome: Outcome; align: "left" | "ri
       {...buttonProps}
       style={{ backgroundColor: picked ? TOTALS_FILL : "var(--card)" }}
       className={cn(
-        "flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 rounded-xl border-3 px-2.5 py-2 tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring @lg:px-3.5",
+        "flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 rounded-xl border-3 px-2.5 py-2 tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring @xl:px-3.5",
         align === "right" && "flex-row-reverse",
         picked ? "border-foreground text-white" : "border-transparent hover:border-foreground/25",
       )}
