@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { apiFetch, type EventWithMarkets, type ListMyPicksResponse, type PicksAnalytics } from '@/lib/api'
-import { myPicksAnalyticsSearchToQueryString, myPicksSearchToQueryString, type MyPicksSearch } from '@/lib/picks-search'
+import { useAuth } from '@/hooks/useAuth'
+import { apiFetch, type EventWithMarkets, type ListMyPicksResponse, type PicksAnalytics, type PicksStats } from '@/lib/api'
+import { RECENT_FORM_COUNT, myPicksAnalyticsSearchToQueryString, myPicksSearchToQueryString, type MyPicksSearch } from '@/lib/picks-search'
 
 export const marketsQueryKey = ['markets'] as const
 
@@ -27,4 +28,15 @@ export function useMyPicksAnalytics(search: MyPicksSearch) {
     queryFn: () => apiFetch<PicksAnalytics>(`/picks/analytics?${myPicksAnalyticsSearchToQueryString(search)}`),
     placeholderData: keepPreviousData,
   })
+}
+
+export function useRecentForm(): { stats: PicksStats; points: number[] } | null {
+  const { user } = useAuth()
+  const { data } = useQuery({
+    queryKey: ['recent-form', user?.id],
+    queryFn: () => apiFetch<ListMyPicksResponse>(`/picks?status=won,lost&sort=date:desc&limit=${RECENT_FORM_COUNT}`),
+    enabled: !!user,
+  })
+  if (!user || !data) return null
+  return { stats: data.stats, points: data.picks.map((p) => p.points ?? 0).reverse() }
 }

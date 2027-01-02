@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { cannotHoldBoth } from '@pulse/shared'
 import { apiFetch } from '@/lib/api'
 import { marketsQueryKey } from '@/hooks/usePicks'
 
@@ -37,14 +38,15 @@ export function StagingProvider({ children }: { children: ReactNode }) {
   const [isConfirming, setIsConfirming] = useState(false)
 
   function stage(entry: StagedPick) {
+    const rivals = [...staged.values()].filter((other) => cannotHoldBoth(other, entry)).map((other) => other.marketId)
     setErrors((prev) => {
-      if (!prev.has(entry.marketId)) return prev
       const next = new Map(prev)
-      next.delete(entry.marketId)
+      for (const id of [entry.marketId, ...rivals]) next.delete(id)
       return next
     })
     setStaged((prev) => {
       const next = new Map(prev)
+      for (const id of rivals) next.delete(id)
       if (next.get(entry.marketId)?.outcomeIndex === entry.outcomeIndex) {
         next.delete(entry.marketId)
       } else {

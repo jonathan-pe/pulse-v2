@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { ArrowDown, ArrowUp, ChevronUp, Ticket, Trash2 } from "lucide-react"
-import { calculateLossPoints, calculateWinPoints } from "@pulse/shared"
+import { calculateLossPoints, calculateWinPoints, cannotHoldBoth } from "@pulse/shared"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/useAuth"
+import { useMarkets } from "@/hooks/usePicks"
 import { useStaging, type StagedPick } from "@/hooks/usePicksStaging"
 import { formatPoints } from "@/lib/picks-summary"
 import { TeamBadge } from "./team-badge"
@@ -77,6 +78,17 @@ function groupByEvent(entries: StagedPick[]): { eventId: string; eventTitle: str
 
 function SlipEntries({ entries }: { entries: StagedPick[] }) {
   const { errors, unstage } = useStaging()
+  const { data } = useMarkets()
+
+  function replacedLabel(entry: StagedPick): string | undefined {
+    const game = data?.events.find(({ event }) => event.id === entry.eventId)
+    const rival = game?.markets.find(
+      (m) => m.yourPick && cannotHoldBoth(entry, { eventId: entry.eventId, marketId: m.id, marketType: m.marketType }),
+    )
+    if (!rival?.yourPick) return undefined
+    const team = rival.yourPick.outcomeIndex === 0 ? rival.outcomeAName : rival.outcomeBName
+    return `${team} ${MARKET_LABEL[rival.marketType].toLowerCase()}`
+  }
 
   return groupByEvent(entries).map((group, gi) => (
     <div key={group.eventId} className="relative border-b border-dashed border-border px-4 py-3">
@@ -90,6 +102,7 @@ function SlipEntries({ entries }: { entries: StagedPick[] }) {
       <div className="flex flex-col gap-2.5">
         {group.picks.map((entry) => {
           const error = errors.get(entry.marketId)
+          const replaced = replacedLabel(entry)
           return (
             <div key={entry.marketId}>
               <div className="flex items-center gap-2">
@@ -121,6 +134,7 @@ function SlipEntries({ entries }: { entries: StagedPick[] }) {
                   <Trash2 className="size-3.5" />
                 </Button>
               </div>
+              {replaced ? <div className="mt-1 text-xs text-muted-foreground">Replaces your {replaced} pick</div> : null}
               {error ? <div className="mt-1 text-xs text-destructive">{error}</div> : null}
             </div>
           )
@@ -166,7 +180,7 @@ function DesktopSlip({ entries }: { entries: StagedPick[] }) {
   const totals = slipTotals(entries)
 
   return (
-    <div className="sticky top-24 overflow-hidden rounded-2xl bg-card shadow-sm max-lg:hidden">
+    <div className="sticky top-20 overflow-hidden rounded-2xl bg-card shadow-sm max-lg:hidden">
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
         <span className="flex items-center gap-1.5 font-semibold">
           <Ticket className="size-4 text-muted-foreground" />

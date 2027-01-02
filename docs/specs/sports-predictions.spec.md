@@ -7,7 +7,8 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ## Requirements
 
 - Visitor can browse upcoming games by sport and league.
-- Visitor sees popular games and active leagues on the home page.
+- Visitor sees popular games on the home page.
+- User sees their recent form on the home page.
 - Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 - Visitor sees which games are live.
 - Visitor can build picks in a pick slip before confirming them.
@@ -31,11 +32,11 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 ### Visitor can browse upcoming games by sport and league.
 
 - Supported leagues, grouped by sport (e.g. Basketball (NBA, WNBA), Football (NFL), Hockey (NHL), Baseball (MLB))
-- The header's "Sports" menu lists only leagues that currently have open games, grouped under their sport
-  - Each league links to its league page.
+- The header links to Home and to every league that currently has open games. Signed in, it also links to My Picks.
+  - On phones and small windows these links sit on their own row, which scrolls sideways.
 - A sport page (e.g. Basketball) shows open games from every league in that sport
 - A league page (e.g. NBA) shows only that league's games.
-- Both pages have a "Leagues" side list with every league that has open games and a count of its open games
+- Both pages have a "Leagues" side list with every league that has open games and a count of its open games. Below 1400 px wide it is hidden, since the header has the same links.
   - The current league is highlighted on a league page.
 - Games are grouped under date headings (e.g. "Tue, September 23") in the visitor's local time zone, earliest first.
 - Only games open for picks are shown
@@ -46,29 +47,35 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - If games fail to load: "Couldn't load markets. Try refreshing."
 - Browsing never requires signing in.
 
-### Visitor sees popular games and active leagues on the home page.
+### Visitor sees popular games on the home page.
 
 - "Popular" shows up to 6 open games from any league, ranked by the game's total market volume, highest first.
-- "What's moving" shows up to 6 leagues that have open games and have the most market volume
-  - Each links to its league page.
+- The most popular game is featured at the top as a face-off: one panel per team in its team color, sized by its chance to win. Its spread and total sit underneath, as they do for every game.
+  - If that game has no open moneyline, nothing is featured and it's listed with the rest.
 - The pick slip sits beside the Popular games and works exactly as it does on sport and league pages.
 - Empty and error messages match the sport and league pages.
 
+### User sees their recent form on the home page.
+
+- The "pulse line" draws the user's 14 most recent settled picks, oldest first. A win spikes up, a loss dips down, and a taller spike means more points.
+- Next to it are the user's overall record and total points, linking to My Picks.
+- The header shows total points on every page.
+- With nothing settled yet, or signed out, neither is shown.
+
 ### Visitor sees each game's moneyline, spread, and total odds, kept current with the market.
 
-- Each game is a card with two team rows. Each row shows the team's logo, name, and season record.
-- If a team has no logo, or the logo fails to load, it shows the team's initials tinted with the team's color (or the app accent if there's no team color). The row layout doesn't shift either way.
-- Each team row has three price cells under the shared column headings Moneyline, Spread, and Total:
-  - **Moneyline:** that team's chance to win.
-  - **Spread:** that team's line (e.g. "−1.5" / "+1.5") above its chance to cover.
-  - **Total:** the top row is "Over N" and the bottom row is "Under N", each above its chance.
+- Each game is a face-off: two panels side by side in the team colors. Each shows the team's logo (if it has one), name, season record, and chance to win, and the likelier team gets the wider panel.
+  - When both teams have nearly the same color, the second team gets a darker or lighter shade of its own so the panels stay distinct.
+- Each team's spread is a darker strip attached to the bottom of its panel, in the team's color and the same width, labeled "spread".
+- The total is a neutral row under that, with Under on the left and Over on the right.
+- A picked side fills with its full color and gets an outline: the team's color for a spread, violet for a total. A picked spread also detaches from the panel above it, so it doesn't look like a moneyline pick.
+- A bet the game doesn't have, or one that has closed, is left out.
 - Prices show as percentages with one decimal (e.g. "62.5%").
 - Next to each price is the number of points that side earns if it hits (e.g. "+15.8"). See [scoring](scoring.spec.md).
-- Where the list is too narrow for three columns (phones, small windows), one market type shows at a time:
-  - Moneyline, Spread, and Total tabs switch every game in the list at once. Moneyline is the default.
-  - Each game becomes two side-by-side buttons filled with the team colors, or violet for Over/Under.
-- When a game has several spread or total lines, only the most-traded line is shown. If the user already picked a different line, that line is shown instead.
-- A market type the game doesn't have, or one that has closed, shows a dash in that cell instead of a price.
+- Every bet is visible at once on every screen size, phones included.
+- When a game has several spread or total lines, only the one closest to 50/50 is shown. If the user already picked a different line, that line is shown instead.
+  - When lines 3 or more points apart all sit within 2% of 50%, the prices aren't real yet, so that bet is left out until they are.
+- If the moneyline is missing or has closed, the panels show a dash instead of a price.
 - Odds refresh from Polymarket about every 15 minutes.
 
 ### Visitor sees which games are live.
@@ -81,6 +88,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 
 - Clicking a price stages it and the pick is added to the pick slip
 - A user can stage several markets from the same game (e.g. moneyline and total)
+  - The moneyline and the spread can't be combined, because a dominant team usually covers both. Staging one takes the other out of the slip. Either one can go with the total.
 - The slip groups staged picks by game, in the order each game was first staged
 - Each slip entry shows:
   - team badge (or an up/down arrow for Over/Under)
@@ -103,7 +111,10 @@ Sports are a major category when it comes to prediction markets. Pulse should su
   - Failed picks stay in the slip with the reason underneath (e.g. the market locked because the game started).
 - Picks staged while a confirm is in progress are kept and aren't also submitted
 - The odds recorded for a pick are the market's odds at the moment of confirming
-- A user holds at most one pick per market.
+- A user holds at most one pick per market, and at most one moneyline or spread pick per game.
+  - Confirming a moneyline or spread pick replaces a confirmed one of the other kind on that game. The slip says which pick it replaces.
+  - Until it's confirmed, the old pick still counts. Clicking the old pick again cancels the replacement.
+  - If the old pick's market has already closed, it stays and the new pick fails with the reason.
 - A pick can't be confirmed once its game has started or its market has closed
 
 ### User can switch a confirmed pick to the other side until the game starts.
