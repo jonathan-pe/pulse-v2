@@ -2,7 +2,9 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Inbox, SearchX } from 'lucide-react'
 import { useMyPicks } from '@/hooks/usePicks'
 import { authClient } from '@/lib/auth-client'
-import { PicksStatsRow } from '@/components/picks/picks-stats'
+import { useAuth } from '@/hooks/useAuth'
+import { PicksHero } from '@/components/picks/picks-hero'
+import { SettledRecap } from '@/components/picks/settled-recap'
 import { PicksAnalyticsSection } from '@/components/picks/picks-analytics-section'
 import { PicksFilterBar } from '@/components/picks/picks-filter-bar'
 import { PicksTable } from '@/components/picks/picks-table'
@@ -23,6 +25,7 @@ export const Route = createFileRoute('/picks')({
 
 function MyPicksPage() {
   const search = Route.useSearch()
+  const { user } = useAuth()
   const navigate = Route.useNavigate()
   const { data, isPending, isError } = useMyPicks(search)
   const picks = data?.picks ?? []
@@ -43,10 +46,7 @@ function MyPicksPage() {
 
   return (
     <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
-      <div className="mb-6">
-        <h1 className="my-0 font-heading text-2xl font-semibold">My Picks</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">Your full record across every market you've picked.</p>
-      </div>
+      {data && !hasAnyPicksAtAll ? null : <h1 className="mt-0 mb-6 text-2xl font-semibold">My Picks</h1>}
 
       {isPending ? <PicksLoadingSkeleton /> : null}
 
@@ -65,7 +65,8 @@ function MyPicksPage() {
 
       {data && !hasAnyPicksAtAll ? (
         <>
-          <PicksStatsRow stats={data.stats} />
+          <PicksHero stats={data.stats} search={search} />
+          {user ? <SettledRecap key={user.id} userId={user.id} /> : null}
           <PicksAnalyticsSection search={search} />
           <PicksFilterBar search={search} onChange={patchSearch} />
 

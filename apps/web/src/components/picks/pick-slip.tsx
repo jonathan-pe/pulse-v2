@@ -7,14 +7,9 @@ import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/useAuth"
 import { useMarkets } from "@/hooks/usePicks"
 import { useStaging, type StagedPick } from "@/hooks/usePicksStaging"
-import { formatPoints } from "@/lib/picks-summary"
+import { MARKET_LABEL, formatPoints } from "@/lib/picks-summary"
+import { LockedIn } from "./locked-in"
 import { TeamBadge } from "./team-badge"
-
-const MARKET_LABEL = {
-  moneyline: "Moneyline",
-  spreads: "Spread",
-  totals: "Total",
-} as const
 
 function Notch({ side }: { side: "left" | "right" }) {
   return (
@@ -150,7 +145,7 @@ function ConfirmButton({ count, className }: { count: number; className?: string
 
   if (!user) {
     return (
-      <Button className={className} render={<Link to="/sign-in" />}>
+      <Button className={className} nativeButton={false} render={<Link to="/sign-in" />}>
         Sign in
       </Button>
     )
@@ -163,20 +158,20 @@ function ConfirmButton({ count, className }: { count: number; className?: string
 }
 
 export function PickSlip() {
-  const { staged } = useStaging()
+  const { staged, lockedIn } = useStaging()
   const entries = [...staged.values()]
 
   return (
     <>
       <DesktopSlip entries={entries} />
-      {entries.length > 0 ? <MobileSlip entries={entries} /> : null}
+      {entries.length > 0 || lockedIn.length > 0 ? <MobileSlip entries={entries} /> : null}
     </>
   )
 }
 
 function DesktopSlip({ entries }: { entries: StagedPick[] }) {
   const { user } = useAuth()
-  const { isConfirming, clearStaged } = useStaging()
+  const { lockedIn, isConfirming, clearStaged } = useStaging()
   const totals = slipTotals(entries)
 
   return (
@@ -191,7 +186,8 @@ function DesktopSlip({ entries }: { entries: StagedPick[] }) {
         </span>
       </div>
 
-      {entries.length === 0 ? (
+      {lockedIn.length > 0 ? <LockedIn picks={lockedIn} /> : null}
+      {entries.length === 0 && lockedIn.length > 0 ? null : entries.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-balance text-muted-foreground">
           Click a price to add it here. The smaller number is the points you earn if it hits, so longshots pay more.
         </p>
@@ -224,7 +220,7 @@ function DesktopSlip({ entries }: { entries: StagedPick[] }) {
 }
 
 function MobileSlip({ entries }: { entries: StagedPick[] }) {
-  const { errors, isConfirming, clearStaged } = useStaging()
+  const { errors, lockedIn, isConfirming, clearStaged } = useStaging()
   const [isOpen, setIsOpen] = useState(false)
   const totals = slipTotals(entries)
   const failedCount = entries.filter((e) => errors.has(e.marketId)).length
@@ -233,6 +229,9 @@ function MobileSlip({ entries }: { entries: StagedPick[] }) {
     <>
       <div aria-hidden className="h-20 lg:hidden" />
       <div className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-2xl lg:hidden">
+        {lockedIn.length > 0 ? <LockedIn picks={lockedIn} /> : null}
+        {entries.length === 0 ? null : (
+        <>
         {isOpen ? (
           <div className="max-h-[55svh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pt-2 pr-2 pl-4">
@@ -269,6 +268,8 @@ function MobileSlip({ entries }: { entries: StagedPick[] }) {
           </button>
           <ConfirmButton count={entries.length} className="h-11 px-4 text-base font-semibold" />
         </div>
+        </>
+        )}
       </div>
     </>
   )

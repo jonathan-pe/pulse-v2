@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/hooks/useAuth'
-import { apiFetch, type EventWithMarkets, type ListMyPicksResponse, type PicksAnalytics, type PicksStats } from '@/lib/api'
-import { RECENT_FORM_COUNT, myPicksAnalyticsSearchToQueryString, myPicksSearchToQueryString, type MyPicksSearch } from '@/lib/picks-search'
+import { apiFetch, type EventWithMarkets, type ListMyPicksResponse, type PickResult, type PicksAnalytics, type PicksStats } from '@/lib/api'
+import { MAX_LIMIT, RECENT_FORM_COUNT, myPicksAnalyticsSearchToQueryString, myPicksSearchToQueryString, type MyPicksSearch } from '@/lib/picks-search'
 
 export const marketsQueryKey = ['markets'] as const
 
@@ -39,4 +39,12 @@ export function useRecentForm(): { stats: PicksStats; points: number[] } | null 
   })
   if (!user || !data) return null
   return { stats: data.stats, points: data.picks.map((p) => p.points ?? 0).reverse() }
+}
+
+export function useRecentlySettled(since: number): PickResult[] {
+  const { data } = useQuery({
+    queryKey: ['my-picks', 'recently-settled'],
+    queryFn: () => apiFetch<ListMyPicksResponse>(`/picks?status=won,lost&sort=date:desc&limit=${MAX_LIMIT}`),
+  })
+  return (data?.picks ?? []).filter(({ pick }) => pick.settledAt !== null && Date.parse(pick.settledAt) > since)
 }

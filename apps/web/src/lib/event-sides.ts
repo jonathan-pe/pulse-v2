@@ -1,12 +1,5 @@
+import { formatSpreadLine } from "@/lib/picks-summary"
 import type { EventWithMarkets, MarketWithPick, TeamSummary } from "@/lib/api"
-
-// Signed relative to outcome 0 of its own market; the paired outcome carries the opposite sign.
-function formatSpreadTopLabel(market: MarketWithPick, outcomeIndex: 0 | 1): string {
-  if (market.line === null) return ""
-  const n = Number(market.line)
-  const signed = outcomeIndex === 0 ? n : -n
-  return signed > 0 ? `+${signed}` : `−${Math.abs(signed)}`
-}
 
 function formatTotalTopLabel(market: MarketWithPick, label: "Over" | "Under"): string {
   if (market.line === null) return label
@@ -88,7 +81,7 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
     const moneylineIndex = findOutcomeIndex(moneyline, teamName)
     const spreadIndex = findOutcomeIndex(spread, teamName)
     const totalIndex = findOutcomeIndex(total, totalName)
-    const spreadLabel = spread && spreadIndex !== undefined ? formatSpreadTopLabel(spread, spreadIndex) : ""
+    const spreadLabel = spread?.line && spreadIndex !== undefined ? formatSpreadLine(spread.line, spreadIndex) : ""
     const totalLabel = total ? formatTotalTopLabel(total, totalName) : ""
 
     return {

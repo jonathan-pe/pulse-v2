@@ -108,6 +108,7 @@ Sports are a major category when it comes to prediction markets. Pulse should su
 - "Confirm N picks" (or "Confirm 1 pick") submits every staged pick
 - Each pick succeeds or fails on its own
   - Successful picks leave the slip and show as confirmed on the game
+  - The slip then shows "Locked in" with the confirmed picks at the odds that were recorded, the points if they all hit, and a link to My Picks. It stays until it's dismissed or another price is clicked.
   - Failed picks stay in the slip with the reason underneath (e.g. the market locked because the game started).
 - Picks staged while a confirm is in progress are kept and aren't also submitted
 - The odds recorded for a pick are the market's odds at the moment of confirming
