@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EventList } from '@/components/picks/event-row'
 import { FeaturedGame } from '@/components/picks/featured-game'
 import { PulseLine } from '@/components/picks/pulse-line'
-import { PickSlip } from '@/components/picks/pick-slip'
+import { WithPickSlip } from '@/components/picks/pick-slip'
 import { StagingProvider } from '@/hooks/usePicksStaging'
 import { useMarkets } from '@/hooks/usePicks'
 import type { EventWithMarkets } from '@/lib/api'
@@ -52,15 +52,12 @@ function HomeComponent() {
       ) : null}
       {events.length > 0 ? (
         <StagingProvider>
-          <div className="mb-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]">
-            <div>
-              {hasFeatured ? <FeaturedGame data={popular[0]!} /> : null}
-              {listed.length > 0 ? (
-                <EventList groups={[{ label: hasFeatured ? 'More popular games' : 'Popular', events: listed }]} showDay />
-              ) : null}
-            </div>
-            <PickSlip />
-          </div>
+          <WithPickSlip>
+            {hasFeatured ? <FeaturedGame data={popular[0]!} /> : null}
+            {listed.length > 0 ? (
+              <EventList groups={[{ label: hasFeatured ? 'More popular games' : 'Popular', events: listed }]} showDay />
+            ) : null}
+          </WithPickSlip>
         </StagingProvider>
       ) : null}
     </div>

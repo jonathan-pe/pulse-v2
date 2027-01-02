@@ -1,6 +1,5 @@
 import { EventList } from "@/components/picks/event-row"
-import { LeagueRail } from "@/components/picks/league-rail"
-import { PickSlip } from "@/components/picks/pick-slip"
+import { WithPickSlip } from "@/components/picks/pick-slip"
 import { useMarkets } from "@/hooks/usePicks"
 import { StagingProvider } from "@/hooks/usePicksStaging"
 import type { EventWithMarkets } from "@/lib/api"
@@ -23,36 +22,27 @@ function groupByDate(events: EventWithMarkets[]): { label: string; events: Event
 export function SportView({
   title,
   leagueIds,
-  selectedLeague,
 }: {
   title: string
   leagueIds: readonly string[]
-  selectedLeague?: string
 }) {
   const { data, isPending, isError } = useMarkets()
 
-  const allEvents = data?.events ?? []
-  const events = allEvents.filter((e) => leagueIds.includes(e.event.leagueId))
+  const events = (data?.events ?? []).filter((e) => leagueIds.includes(e.event.leagueId))
   const groups = groupByDate(events)
 
   return (
     <StagingProvider>
       <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
         <h1 className="mt-0 mb-6 text-2xl font-medium">{title}</h1>
-        <div className="grid grid-cols-[220px_minmax(0,1fr)_380px] items-start gap-5 max-[87.5rem]:grid-cols-[minmax(0,1fr)_380px] max-lg:grid-cols-[minmax(0,1fr)]">
-          <LeagueRail events={allEvents} selectedLeague={selectedLeague} />
-
-          <div>
-            {isPending ? <p className="text-sm text-muted-foreground">Loading markets…</p> : null}
-            {isError ? <p className="text-sm text-destructive">Couldn't load markets. Try refreshing.</p> : null}
-            {!isPending && !isError && events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No open games right now. Check back closer to game time.</p>
-            ) : null}
-            {groups.length > 0 ? <EventList groups={groups} /> : null}
-          </div>
-
-          <PickSlip />
-        </div>
+        <WithPickSlip>
+          {isPending ? <p className="text-sm text-muted-foreground">Loading markets…</p> : null}
+          {isError ? <p className="text-sm text-destructive">Couldn't load markets. Try refreshing.</p> : null}
+          {!isPending && !isError && events.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No open games right now. Check back closer to game time.</p>
+          ) : null}
+          {groups.length > 0 ? <EventList groups={groups} /> : null}
+        </WithPickSlip>
       </div>
     </StagingProvider>
   )

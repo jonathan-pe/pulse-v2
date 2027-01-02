@@ -16,5 +16,5 @@ function LeaguePage() {
   const { league } = Route.useParams()
   const leagueData = findLeague(league)!
 
-  return <SportView title={leagueData.label} leagueIds={[league]} selectedLeague={league} />
+  return <SportView title={leagueData.label} leagueIds={[league]} />
 }
