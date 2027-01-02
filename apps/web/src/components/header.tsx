@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { LogOut, Ticket } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,16 +13,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Logo } from '@/components/logo'
 import { useAuth } from '@/hooks/useAuth'
-import { useOpenLeagues } from '@/hooks/useOpenLeagues'
+import { useOpenLeagues, useRecentForm } from '@/hooks/usePicks'
+import { initials } from '@/lib/format'
+import { formatPoints, pointsColor } from '@/lib/picks-format'
 import { cn } from '@/lib/utils'
-import { useRecentForm } from '@/hooks/usePicks'
-import { formatPoints } from '@/lib/picks-summary'
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  const chars = parts.length > 1 ? [parts[0]![0], parts.at(-1)![0]] : [parts[0]?.[0] ?? '?']
-  return chars.join('').toUpperCase()
-}
 
 const NAV_LINK =
   'flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground'
@@ -60,7 +54,7 @@ function MainNav() {
 
 function PointsPill() {
   const form = useRecentForm()
-  if (!form || form.points.length === 0) return null
+  if (!form) return null
 
   const { totalPoints } = form.stats
   return (
@@ -69,7 +63,7 @@ function PointsPill() {
       aria-label={`${formatPoints(totalPoints)} total points`}
       className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm transition-colors hover:border-primary/40"
     >
-      <span className={cn('font-bold tabular-nums', totalPoints >= 0 ? 'text-win' : 'text-loss')}>{formatPoints(totalPoints)}</span>
+      <span className={cn('font-bold tabular-nums', pointsColor(totalPoints))}>{formatPoints(totalPoints)}</span>
       <span className="text-muted-foreground">pts</span>
     </Link>
   )
@@ -99,6 +93,7 @@ export function Header() {
                 render={
                   <button
                     type="button"
+                    aria-label="Account menu"
                     className="rounded-full outline-offset-2 transition-opacity hover:opacity-80"
                   >
                     <Avatar>
@@ -128,10 +123,12 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <>
-              <Button variant="ghost" render={<Link to="/sign-in" />}>
+              <Link to="/sign-in" className={buttonVariants({ variant: 'ghost' })}>
                 Sign in
-              </Button>
-              <Button render={<Link to="/sign-up" />}>Sign up</Button>
+              </Link>
+              <Link to="/sign-up" className={buttonVariants()}>
+                Sign up
+              </Link>
             </>
           )}
         </div>

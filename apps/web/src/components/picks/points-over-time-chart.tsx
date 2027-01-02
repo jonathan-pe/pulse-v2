@@ -1,7 +1,8 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
-import { formatDate, formatPoints } from '@/lib/picks-summary'
-import type { PointsOverTimePoint } from '@/lib/api'
+import { formatDate } from '@/lib/format'
+import { formatPoints } from '@/lib/picks-format'
+import type { PointsOverTimePoint } from '@pulse/shared'
 
 const chartConfig = {
   cumulativePoints: { label: 'Cumulative points', color: 'var(--color-primary)' },

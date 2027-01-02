@@ -1,150 +1,113 @@
-import { useMemo } from 'react'
-import {
-  createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
-  tableFeatures,
-  useTable,
-  type Column,
-  type SortingState,
-} from '@tanstack/react-table'
+import type { ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { PickResult, TeamSummary } from '@pulse/schemas'
+import type { PickStatus } from '@pulse/shared'
 import { Badge } from '@/components/ui/badge'
-import { TeamBadge } from '@/components/picks/team-badge'
-import { cn } from '@/lib/utils'
-import { MARKET_LABEL, formatDate, formatFinalScore, formatPoints, pickDescription } from '@/lib/picks-summary'
-import type { PickOutcomeStatus, PickResult } from '@/lib/api'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatDate } from '@/lib/format'
+import { MARKET_LABEL, describeOutcome, formatFinalScore, formatPercent, formatPoints, pointsColor } from '@/lib/picks-format'
 import type { MyPicksSearch, SortField } from '@/lib/picks-search'
+import { cn } from '@/lib/utils'
+import { TeamBadge } from './team-badge'
 
-const STATUS_LABEL: Record<PickOutcomeStatus, string> = {
-  upcoming: 'Upcoming',
-  pending: 'Pending',
-  won: 'Won',
-  lost: 'Lost',
+const STATUS_BADGE: Record<PickStatus, { label: string; className: string }> = {
+  upcoming: { label: 'Upcoming', className: 'bg-muted text-muted-foreground' },
+  pending: { label: 'Pending', className: 'bg-ember/15 text-ember' },
+  won: { label: 'Won', className: 'bg-win/15 text-win' },
+  lost: { label: 'Lost', className: 'bg-loss/15 text-loss' },
 }
 
-const STATUS_CLASS: Record<PickOutcomeStatus, string> = {
-  upcoming: 'bg-muted text-muted-foreground',
-  pending: 'bg-ember/15 text-ember',
-  won: 'bg-win/15 text-win',
-  lost: 'bg-loss/15 text-loss',
+function Team({ team }: { team: TeamSummary }) {
+  return (
+    <>
+      <TeamBadge className="size-6 shrink-0 rounded-md" team={team} />
+      <span className="max-w-28 truncate font-semibold">{team.name}</span>
+    </>
+  )
 }
 
-function formatOdds(priceAtPick: string): string {
-  return `${Math.round(Number(priceAtPick) * 100)}%`
+interface Column {
+  label: string
+  sortField?: SortField
+  width?: number
+  className?: string
+  cell: (result: PickResult) => ReactNode
 }
 
-// Sort state only — filtering, pagination and row order are server-driven via the URL.
-const features = tableFeatures({
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-})
+const NUMERIC = 'font-mono text-sm tabular-nums text-muted-foreground'
 
-const columnHelper = createColumnHelper<typeof features, PickResult>()
-
-function sortableHeader(label: string, align: 'left' | 'right' = 'left') {
-  return ({ column }: { column: Column<typeof features, PickResult, unknown> }) => {
-    const sorted = column.getIsSorted()
-    const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown
-    return (
-      <button
-        type="button"
-        onClick={() => column.toggleSorting(sorted === 'desc' ? false : true)}
-        className={cn(
-          'inline-flex items-center gap-1 text-xs font-bold tracking-wide uppercase transition-colors hover:text-foreground',
-          sorted ? 'text-foreground' : 'text-muted-foreground',
-          align === 'right' && 'flex-row-reverse',
-        )}
-      >
-        {label}
-        <Icon className={cn('size-3', sorted ? 'text-primary' : 'text-muted-foreground/60')} />
-      </button>
-    )
-  }
-}
-
-const columns = [
-  columnHelper.display({
-    id: 'event',
-    enableSorting: false,
-    header: 'Event',
-    cell: ({ row }) => {
-      const { event } = row.original
-      return (
-        <div className="flex items-center gap-1.5">
-          <TeamBadge
-            className="size-6 shrink-0 rounded-md"
-            team={{ name: event.teamAName, logoUrl: event.teamALogoUrl, color: event.teamAColor, record: null }}
-          />
-          <span className="max-w-28 truncate font-semibold">{event.teamAName}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">vs.</span>
-          <TeamBadge
-            className="size-6 shrink-0 rounded-md"
-            team={{ name: event.teamBName, logoUrl: event.teamBLogoUrl, color: event.teamBColor, record: null }}
-          />
-          <span className="max-w-28 truncate font-semibold">{event.teamBName}</span>
-        </div>
-      )
-    },
-  }),
-  columnHelper.display({
-    id: 'date',
-    enableSorting: true,
-    header: sortableHeader('Date'),
-    cell: ({ row }) => formatDate(row.original.event.startTime),
-  }),
-  columnHelper.display({
-    id: 'yourPick',
-    enableSorting: false,
-    header: 'Your pick',
-    cell: ({ row }) => {
-      const result = row.original
-      return (
-        <>
-          <div>{pickDescription(result)}</div>
-          <div className="text-xs text-muted-foreground">{MARKET_LABEL[result.market.marketType]}</div>
-        </>
-      )
-    },
-  }),
-  columnHelper.display({
-    id: 'odds',
-    enableSorting: true,
-    header: sortableHeader('Odds'),
-    cell: ({ row }) => formatOdds(row.original.pick.priceAtPick),
-  }),
-  columnHelper.display({
-    id: 'score',
-    enableSorting: false,
-    header: 'Score',
-    cell: ({ row }) => formatFinalScore(row.original) ?? '—',
-  }),
-  columnHelper.display({
-    id: 'result',
-    enableSorting: false,
-    header: 'Result',
-    cell: ({ row }) => {
-      const status = row.original.status
-      return (
-        <Badge className={cn('border-transparent font-bold tracking-wide uppercase', STATUS_CLASS[status])}>
-          {STATUS_LABEL[status]}
-        </Badge>
-      )
-    },
-  }),
-  columnHelper.display({
-    id: 'points',
-    enableSorting: true,
-    header: sortableHeader('Points', 'right'),
-    cell: ({ row }) => {
-      const points = row.original.points
-      return points === null ? '—' : formatPoints(points)
-    },
-  }),
+const COLUMNS: Column[] = [
+  {
+    label: 'Event',
+    className: 'pl-4',
+    cell: ({ event }) => (
+      <div className="flex items-center gap-1.5">
+        <Team team={event.teamA} />
+        <span className="shrink-0 text-xs text-muted-foreground">vs.</span>
+        <Team team={event.teamB} />
+      </div>
+    ),
+  },
+  {
+    label: 'Date',
+    sortField: 'date',
+    width: 90,
+    className: 'text-sm text-muted-foreground',
+    cell: ({ event }) => formatDate(event.startTime),
+  },
+  {
+    label: 'Your pick',
+    width: 160,
+    cell: ({ market, pick }) => (
+      <>
+        <div>{describeOutcome(market, pick.outcomeIndex)}</div>
+        <div className="text-xs text-muted-foreground">{MARKET_LABEL[market.marketType]}</div>
+      </>
+    ),
+  },
+  {
+    label: 'Odds',
+    sortField: 'odds',
+    width: 70,
+    className: NUMERIC,
+    cell: ({ pick }) => formatPercent(Number(pick.priceAtPick)),
+  },
+  { label: 'Score', width: 80, className: NUMERIC, cell: (result) => formatFinalScore(result) ?? '—' },
+  {
+    label: 'Result',
+    width: 100,
+    cell: ({ status }) => (
+      <Badge className={cn('border-transparent font-bold tracking-wide uppercase', STATUS_BADGE[status].className)}>
+        {STATUS_BADGE[status].label}
+      </Badge>
+    ),
+  },
+  {
+    label: 'Points',
+    sortField: 'points',
+    width: 90,
+    className: 'pr-4 text-right',
+    cell: ({ points }) => (
+      <span className={cn('font-mono tabular-nums', points === null ? 'text-muted-foreground' : pointsColor(points))}>
+        {points === null ? '—' : formatPoints(points)}
+      </span>
+    ),
+  },
 ]
 
-const COLUMN_WIDTHS = [undefined, 90, 160, 70, 80, 100, 90]
+function SortButton({ label, direction, onClick }: { label: string; direction: 'asc' | 'desc' | undefined; onClick: () => void }) {
+  const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn('inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground', direction && 'text-foreground')}
+    >
+      {label}
+      <Icon className={cn('size-3', direction ? 'text-primary' : 'text-muted-foreground/60')} />
+    </button>
+  )
+}
 
 export function PicksTable({
   picks,
@@ -155,79 +118,37 @@ export function PicksTable({
   search: MyPicksSearch
   onSort: (field: SortField) => void
 }) {
-  const sorting = useMemo<SortingState>(
-    () => [{ id: search.sortBy ?? 'date', desc: (search.sortDir ?? 'desc') === 'desc' }],
-    [search.sortBy, search.sortDir],
-  )
-
-  const table = useTable({
-    features,
-    data: picks,
-    columns,
-    manualSorting: true,
-    enableSortingRemoval: false,
-    enableMultiSort: false,
-    state: { sorting },
-    onSortingChange: (updater) => {
-      const next = typeof updater === 'function' ? updater(sorting) : updater
-      const nextSort = next[0]
-      if (nextSort) onSort(nextSort.id as SortField)
-    },
-  })
+  const activeDirection = search.sortDir ?? 'desc'
 
   return (
     <Table>
-      <colgroup>
-        {COLUMN_WIDTHS.map((width, i) => (
-          <col key={i} style={width ? { width } : undefined} />
-        ))}
-      </colgroup>
       <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id} className="hover:bg-transparent">
-            {headerGroup.headers.map((header, i) => (
+        <TableRow className="hover:bg-transparent">
+          {COLUMNS.map(({ label, sortField, width, className }) => {
+            const direction = sortField === (search.sortBy ?? 'date') ? activeDirection : undefined
+            return (
               <TableHead
-                key={header.id}
-                className={cn(
-                  'h-auto py-2.5 text-xs font-bold tracking-wide text-muted-foreground uppercase',
-                  i === 0 && 'pl-4',
-                  i === headerGroup.headers.length - 1 && 'pr-4 text-right',
-                )}
+                key={label}
+                style={{ width }}
+                aria-sort={direction && (direction === 'asc' ? 'ascending' : 'descending')}
+                className={cn(className, 'h-auto py-2.5 font-sans text-xs font-bold tracking-wide text-muted-foreground uppercase')}
               >
-                {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                {sortField ? <SortButton label={label} direction={direction} onClick={() => onSort(sortField)} /> : label}
               </TableHead>
+            )
+          })}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {picks.map((result) => (
+          <TableRow key={result.pick.id}>
+            {COLUMNS.map(({ label, className, cell }) => (
+              <TableCell key={label} className={cn('py-3 whitespace-normal', className)}>
+                {cell(result)}
+              </TableCell>
             ))}
           </TableRow>
         ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.map((row) => {
-          const result = row.original
-          const cells = row.getAllCells()
-          return (
-            <TableRow key={row.id}>
-              {cells.map((cell, i) => (
-                <TableCell
-                  key={cell.id}
-                  className={cn(
-                    'py-3 whitespace-normal',
-                    i === 0 && 'pl-4 text-left',
-                    cell.column.id === 'date' && 'text-left text-sm text-muted-foreground',
-                    cell.column.id === 'score' && 'text-left font-mono text-sm tabular-nums text-muted-foreground',
-                    cell.column.id === 'odds' && 'text-left font-mono text-sm tabular-nums text-muted-foreground',
-                    cell.column.id === 'points' &&
-                      cn(
-                        'pr-4 text-right font-mono tabular-nums',
-                        result.points === null ? 'text-muted-foreground' : result.points >= 0 ? 'text-win' : 'text-loss',
-                      ),
-                  )}
-                >
-                  <table.FlexRender cell={cell} />
-                </TableCell>
-              ))}
-            </TableRow>
-          )
-        })}
       </TableBody>
     </Table>
   )

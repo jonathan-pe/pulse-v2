@@ -1,26 +1,23 @@
-export const SPORTS = [
+const SPORTS = [
   { id: 'basketball', label: 'Basketball' },
   { id: 'football', label: 'Football' },
   { id: 'hockey', label: 'Hockey' },
   { id: 'baseball', label: 'Baseball' },
 ] as const
 
-export type SportId = (typeof SPORTS)[number]['id']
-export type Sport = (typeof SPORTS)[number]
-
+// `id` doubles as Polymarket's tag slug. A new league also needs seeding and a row in .github/workflows/ingest.yml.
 export const LEAGUES = [
   { id: 'nba', label: 'NBA', sport: 'basketball' },
   { id: 'nfl', label: 'NFL', sport: 'football' },
   { id: 'nhl', label: 'NHL', sport: 'hockey' },
   { id: 'mlb', label: 'MLB', sport: 'baseball' },
   { id: 'wnba', label: 'WNBA', sport: 'basketball' },
-] as const satisfies { id: string; label: string; sport: SportId }[]
+] as const satisfies { id: string; label: string; sport: (typeof SPORTS)[number]['id'] }[]
 
-export type LeagueId = (typeof LEAGUES)[number]['id']
 export type League = (typeof LEAGUES)[number]
 
-export function isSportId(value: string): value is SportId {
-  return SPORTS.some((s) => s.id === value)
+export function findSport(id: string) {
+  return SPORTS.find((s) => s.id === id)
 }
 
 export function findLeague(id: string) {

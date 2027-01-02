@@ -1,20 +1,16 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { findLeague } from '@pulse/shared'
 import { SportView } from '@/components/picks/sport-view'
-import { findLeague } from '@/lib/sports'
 
 export const Route = createFileRoute('/sports/$sport/$league')({
   beforeLoad: ({ params }) => {
-    const league = findLeague(params.league)
-    if (!league || league.sport !== params.sport) {
-      throw notFound()
-    }
+    if (findLeague(params.league)?.sport !== params.sport) throw notFound()
   },
   component: LeaguePage,
 })
 
 function LeaguePage() {
   const { league } = Route.useParams()
-  const leagueData = findLeague(league)!
 
-  return <SportView title={leagueData.label} leagueIds={[league]} />
+  return <SportView title={findLeague(league)!.label} leagueIds={[league]} />
 }

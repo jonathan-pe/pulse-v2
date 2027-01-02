@@ -1,4 +1,4 @@
-import type { GroupBreakdown } from "@/lib/api"
+import type { GroupBreakdown } from "@pulse/shared"
 
 const MIN_PICKS = 5
 

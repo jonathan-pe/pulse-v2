@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { cannotHoldBoth } from '@pulse/shared'
-import { apiFetch } from '@/lib/api'
+import type { CreatePickResponse } from '@pulse/schemas'
+import { cannotHoldBoth, type MarketType } from '@pulse/shared'
 import { marketsQueryKey } from '@/hooks/usePicks'
+import { apiFetch } from '@/lib/api'
 
 // Self-contained: locked markets drop out of GET /api/markets, so the slip can't look them back up.
 export interface StagedPick {
@@ -10,18 +11,17 @@ export interface StagedPick {
   outcomeIndex: 0 | 1
   eventId: string
   eventTitle: string
-  marketType: 'moneyline' | 'spreads' | 'totals'
-  line: string | null
+  marketType: MarketType
   outcomeName: string
   price: string
-  teamLogoUrl?: string | null
-  teamColor?: string | null
-  tone?: 'win' | 'destructive'
+  teamColor: string | null
+  error?: string
 }
 
+type Staged = ReadonlyMap<string, StagedPick>
+
 interface StagingContextValue {
-  staged: Map<string, StagedPick>
-  errors: Map<string, string>
+  staged: Staged
   lockedIn: StagedPick[]
   isConfirming: boolean
   stage: (pick: StagedPick) => void
@@ -33,99 +33,70 @@ interface StagingContextValue {
 
 const StagingContext = createContext<StagingContextValue | null>(null)
 
+function toggle(staged: Staged, entry: StagedPick): Staged {
+  const next = new Map([...staged].filter(([, other]) => !cannotHoldBoth(other, entry)))
+  if (next.get(entry.marketId)?.outcomeIndex === entry.outcomeIndex) next.delete(entry.marketId)
+  else next.set(entry.marketId, entry)
+  return next
+}
+
+async function submitPick(entry: StagedPick): Promise<StagedPick> {
+  const { marketId, outcomeIndex } = entry
+  try {
+    const { pick } = await apiFetch<CreatePickResponse>('/picks', { method: 'POST', body: JSON.stringify({ marketId, outcomeIndex }) })
+    return { ...entry, price: pick.priceAtPick, error: undefined }
+  } catch (error) {
+    return { ...entry, error: error instanceof Error ? error.message : 'Could not confirm this pick.' }
+  }
+}
+
 export function StagingProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [staged, setStaged] = useState<Map<string, StagedPick>>(new Map())
-  const [errors, setErrors] = useState<Map<string, string>>(new Map())
+  const [staged, setStaged] = useState<Staged>(new Map())
   const [lockedIn, setLockedIn] = useState<StagedPick[]>([])
   const [isConfirming, setIsConfirming] = useState(false)
 
   function stage(entry: StagedPick) {
     setLockedIn([])
-    const rivals = [...staged.values()].filter((other) => cannotHoldBoth(other, entry)).map((other) => other.marketId)
-    setErrors((prev) => {
-      const next = new Map(prev)
-      for (const id of [entry.marketId, ...rivals]) next.delete(id)
-      return next
-    })
-    setStaged((prev) => {
-      const next = new Map(prev)
-      for (const id of rivals) next.delete(id)
-      if (next.get(entry.marketId)?.outcomeIndex === entry.outcomeIndex) {
-        next.delete(entry.marketId)
-      } else {
-        next.set(entry.marketId, entry)
-      }
-      return next
-    })
+    setStaged((prev) => toggle(prev, entry))
   }
 
   function unstage(marketId: string) {
-    setStaged((prev) => {
-      if (!prev.has(marketId)) return prev
-      const next = new Map(prev)
-      next.delete(marketId)
-      return next
-    })
-    setErrors((prev) => {
-      if (!prev.has(marketId)) return prev
-      const next = new Map(prev)
-      next.delete(marketId)
-      return next
-    })
+    setStaged((prev) => new Map([...prev].filter(([id]) => id !== marketId)))
   }
 
-  function clearStaged() {
-    setStaged(new Map())
-    setErrors(new Map())
-  }
-
-  function dismissLockedIn() {
-    setLockedIn([])
-  }
-
-  // A leg can fail on its own (e.g. its market locked mid-confirm) without blocking the rest.
+  // A pick can fail on its own (e.g. its market locked mid-confirm) without blocking the rest.
   async function confirmAll() {
-    const entries = [...staged.entries()]
-    if (entries.length === 0) return
     setIsConfirming(true)
-    const results = await Promise.allSettled(
-      entries.map(([marketId, entry]) =>
-        apiFetch<{ pick: { priceAtPick: string } }>('/picks', { method: 'POST', body: JSON.stringify({ marketId, outcomeIndex: entry.outcomeIndex }) }),
-      ),
-    )
-    const succeededIds = new Set<string>()
-    const confirmed: StagedPick[] = []
-    const failedById = new Map<string, string>()
-    results.forEach((result, i) => {
-      const [marketId, entry] = entries[i]
-      if (result.status === 'fulfilled') {
-        succeededIds.add(marketId)
-        confirmed.push({ ...entry, price: result.value.pick.priceAtPick })
-      } else {
-        failedById.set(marketId, result.reason instanceof Error ? result.reason.message : 'Could not confirm this pick.')
-      }
-    })
-    // Functional updates so picks staged while this confirm is in flight aren't clobbered.
+    const results = await Promise.all([...staged.values()].map(submitPick))
+    // Updates the latest state, so picks staged while this confirm was in flight are kept.
     setStaged((prev) => {
-      if (succeededIds.size === 0) return prev
       const next = new Map(prev)
-      for (const id of succeededIds) next.delete(id)
+      for (const result of results) {
+        if (next.get(result.marketId)?.outcomeIndex !== result.outcomeIndex) continue
+        if (result.error) next.set(result.marketId, result)
+        else next.delete(result.marketId)
+      }
       return next
     })
-    setErrors((prev) => {
-      const next = new Map(prev)
-      for (const id of succeededIds) next.delete(id)
-      for (const [id, message] of failedById) next.set(id, message)
-      return next
-    })
-    setLockedIn(confirmed)
+    setLockedIn(results.filter((result) => !result.error))
     setIsConfirming(false)
     void queryClient.invalidateQueries({ queryKey: marketsQueryKey })
   }
 
   return (
-    <StagingContext.Provider value={{ staged, errors, lockedIn, isConfirming, stage, unstage, clearStaged, dismissLockedIn, confirmAll }}>
+    <StagingContext.Provider
+      value={{
+        staged,
+        lockedIn,
+        isConfirming,
+        stage,
+        unstage,
+        clearStaged: () => setStaged(new Map()),
+        dismissLockedIn: () => setLockedIn([]),
+        confirmAll,
+      }}
+    >
       {children}
     </StagingContext.Provider>
   )

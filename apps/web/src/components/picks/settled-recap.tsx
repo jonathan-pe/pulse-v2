@@ -2,8 +2,8 @@ import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { useRecentlySettled } from "@/hooks/usePicks"
 import { recordVisit } from "@/lib/last-visit"
-import { MARKET_LABEL, formatFinalScore, formatPoints, pickDescription } from "@/lib/picks-summary"
-import type { PickResult } from "@/lib/api"
+import { MARKET_LABEL, describeOutcome, formatFinalScore, formatOdds, formatPoints, pointsColor } from "@/lib/picks-format"
+import type { PickResult } from "@pulse/schemas"
 
 const MAX_TICKETS = 6
 const FIRST_VISIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
@@ -11,15 +11,15 @@ const FIRST_VISIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 function SettledTicket({ result }: { result: PickResult }) {
   const won = result.status === "won"
   const score = formatFinalScore(result)
-  const { event } = result
+  const { event, market, pick } = result
 
   return (
     <li className="overflow-hidden rounded-2xl bg-card shadow-sm">
       <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
         <div className="min-w-0">
-          <div className="text-lg leading-tight font-bold">{pickDescription(result)}</div>
+          <div className="text-lg leading-tight font-bold">{describeOutcome(market, pick.outcomeIndex)}</div>
           <div className="mt-0.5 text-sm text-muted-foreground">
-            {MARKET_LABEL[result.market.marketType]} at {(Number(result.pick.priceAtPick) * 100).toFixed(1)}%
+            {MARKET_LABEL[market.marketType]} at {formatOdds(pick.priceAtPick)}
           </div>
         </div>
         <span
@@ -39,9 +39,9 @@ function SettledTicket({ result }: { result: PickResult }) {
       <div className="flex items-end justify-between gap-3 px-5 pt-1 pb-4">
         <div className="min-w-0 text-sm text-muted-foreground">
           <div className="truncate">
-            {event.teamAName} vs. {event.teamBName}
+            {event.teamA.name} vs. {event.teamB.name}
           </div>
-          {score ? <div>{result.market.marketType === "totals" ? `Final total ${score}` : `Final ${score}`}</div> : null}
+          {score ? <div>{market.marketType === "totals" ? `Final total ${score}` : `Final ${score}`}</div> : null}
         </div>
         <span className={cn("shrink-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums", won ? "text-win" : "text-loss")}>
           {formatPoints(result.points ?? 0)}
@@ -71,7 +71,7 @@ export function SettledRecap({ userId }: { userId: string }) {
         </h2>
         <p className="text-sm text-muted-foreground">
           {won} won, {settled.length - won} lost{" "}
-          <strong className={cn("tabular-nums", total >= 0 ? "text-win" : "text-loss")}>{formatPoints(total)}</strong>
+          <strong className={cn("tabular-nums", pointsColor(total))}>{formatPoints(total)}</strong>
         </p>
       </div>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4 p-0">

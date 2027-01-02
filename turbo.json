@@ -10,6 +10,7 @@
     "RESEND_API_KEY",
     "PULSE_PG_*"
   ],
+  "globalDependencies": ["packages/tsconfig.base.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -25,6 +26,7 @@
       "dependsOn": ["^build"]
     },
     "dev": {
+      "dependsOn": ["^build"],
       "persistent": true,
       "cache": false
     }

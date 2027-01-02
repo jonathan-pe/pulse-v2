@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth/minimal'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { emailOTP, oneTap } from 'better-auth/plugins'
 import { Resend } from 'resend'
 import { getDb } from '../db/index.js'
@@ -46,16 +47,26 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [baseURL],
+  hooks: {
+    // With requireEmailVerification, better-auth fakes success for a taken email, leaving the user waiting for a code.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/sign-up/email' || typeof ctx.body?.email !== 'string') return
+      if (await ctx.context.internalAdapter.findUserByEmail(ctx.body.email.toLowerCase())) {
+        throw new APIError('UNPROCESSABLE_ENTITY', { message: 'An account with this email already exists. Try signing in.' })
+      }
+    }),
+  },
   plugins: [
     emailOTP({
       overrideDefaultEmailVerification: true,
       async sendVerificationOTP({ email, otp, type }) {
-        await getResend().emails.send({
+        const { error } = await getResend().emails.send({
           from: 'Pulse <auth@playpulse.co>',
           to: email,
           subject: OTP_SUBJECT[type],
           text: `Your code is ${otp}. It expires in 5 minutes.`,
         })
+        if (error) throw new Error(`Resend failed to send the ${type} code: ${error.message}`)
       },
     }),
     // Requires baseURL's origin under "Authorized JavaScript origins" in Google Cloud Console.

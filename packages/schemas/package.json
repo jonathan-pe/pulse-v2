@@ -15,9 +15,10 @@
   "scripts": {
     "build": "tsc",
     "check-types": "tsc --noEmit",
-    "test": "npm run build && node --test dist/**/*.test.js"
+    "test": "npm run build && node --test \"dist/**/*.test.js\""
   },
   "dependencies": {
+    "@pulse/shared": "workspace:*",
     "zod": "^4.4.3"
   },
   "devDependencies": {

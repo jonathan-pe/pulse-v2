@@ -1,11 +1,8 @@
-import { createFileRoute, notFound, Outlet } from '@tanstack/react-router'
-import { isSportId } from '@/lib/sports'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { findSport } from '@pulse/shared'
 
 export const Route = createFileRoute('/sports/$sport')({
   beforeLoad: ({ params }) => {
-    if (!isSportId(params.sport)) {
-      throw notFound()
-    }
+    if (!findSport(params.sport)) throw notFound()
   },
-  component: () => <Outlet />,
 })
