@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 import { useMyPicksAnalytics } from "@/hooks/usePicks"
-import { formatPercent, formatPoints } from "@/lib/picks-summary"
-import type { PicksStats } from "@/lib/api"
+import { formatPercent, formatPoints } from "@/lib/picks-format"
+import type { PicksStats } from "@pulse/schemas"
 import type { MyPicksSearch } from "@/lib/picks-search"
 import { SpikeLine } from "./spike-line"
 

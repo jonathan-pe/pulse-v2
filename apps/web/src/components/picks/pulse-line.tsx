@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router"
-import { useRecentForm } from "@/hooks/usePicks"
-import { RECENT_FORM_COUNT } from "@/lib/picks-search"
-import { formatPoints } from "@/lib/picks-summary"
+import { RECENT_FORM_COUNT, useRecentForm } from "@/hooks/usePicks"
+import { formatPoints, pointsColor } from "@/lib/picks-format"
 import { SpikeLine } from "./spike-line"
 
 export function PulseLine() {
   const form = useRecentForm()
-  if (!form || form.points.length === 0) return null
+  if (!form) return null
 
   const { stats, points } = form
 
@@ -16,7 +15,7 @@ export function PulseLine() {
         <span className="block text-sm text-muted-foreground">Your record</span>
         <span className="block text-xl font-bold tracking-tight tabular-nums">
           {stats.won}–{stats.lost}{" "}
-          <span className={stats.totalPoints >= 0 ? "text-win" : "text-loss"}>{formatPoints(stats.totalPoints)}</span>
+          <span className={pointsColor(stats.totalPoints)}>{formatPoints(stats.totalPoints)}</span>
         </span>
       </Link>
       <div className="min-w-0 flex-[1_1_20rem]">

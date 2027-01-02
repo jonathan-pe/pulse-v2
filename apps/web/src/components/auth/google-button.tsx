@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { authClient } from '@/lib/auth-client'
 
-export function GoogleButton({ label = 'Continue with Google' }: { label?: string }) {
+export function GoogleButton() {
   const [isPending, setIsPending] = useState(false)
 
   return (
@@ -11,12 +11,13 @@ export function GoogleButton({ label = 'Continue with Google' }: { label?: strin
       variant="outline"
       className="w-full"
       disabled={isPending}
-      onClick={() => {
+      onClick={async () => {
         setIsPending(true)
-        void authClient.signIn.social({ provider: 'google', callbackURL: '/' })
+        const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/' })
+        if (error) setIsPending(false)
       }}
     >
-      {isPending ? 'Redirecting…' : label}
+      {isPending ? 'Redirecting…' : 'Continue with Google'}
     </Button>
   )
 }

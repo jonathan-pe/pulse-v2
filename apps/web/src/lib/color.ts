@@ -5,17 +5,22 @@ function parseHex(hex: string): [number, number, number] | null {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-// WCAG relative luminance
-function luminance(rgb: readonly number[]): number {
-  const [r, g, b] = rgb.map((c) => {
-    const s = c / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-}
-
 type Rgb = readonly number[]
 
+function toLinear(rgb: Rgb): [number, number, number] {
+  return rgb.map((c) => {
+    const s = c / 255
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+}
+
+// WCAG relative luminance
+function luminance(rgb: Rgb): number {
+  const [r, g, b] = toLinear(rgb)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// Brand violet, for totals and for teams without a color.
 const FALLBACK_FILL = [90, 74, 148]
 
 // 0.183 is the brightest luminance that keeps white text at WCAG AA (4.5:1).
@@ -26,10 +31,7 @@ function darkenForWhiteText(rgb: Rgb): Rgb {
 }
 
 function oklab(rgb: Rgb): Rgb {
-  const [r, g, b] = rgb.map((c) => {
-    const s = c / 255
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  }) as [number, number, number]
+  const [r, g, b] = toLinear(rgb)
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
@@ -49,13 +51,16 @@ function toCss(rgb: Rgb): string {
   return `rgb(${rgb.map(Math.round).join(" ")})`
 }
 
+function fillFor(color: string | null): Rgb {
+  return darkenForWhiteText(parseHex(color ?? "") ?? FALLBACK_FILL)
+}
+
 export function teamFill(color: string | null): string {
-  return toCss(darkenForWhiteText(parseHex(color ?? "") ?? FALLBACK_FILL))
+  return toCss(fillFor(color))
 }
 
 export function matchupFills(left: string | null, right: string | null): [string, string] {
-  const a = darkenForWhiteText(parseHex(left ?? "") ?? FALLBACK_FILL)
-  const b = darkenForWhiteText(parseHex(right ?? "") ?? FALLBACK_FILL)
+  const [a, b] = [fillFor(left), fillFor(right)]
   if (!looksAlike(a, b)) return [toCss(a), toCss(b)]
 
   const darker = b.map((c) => c * 0.5)

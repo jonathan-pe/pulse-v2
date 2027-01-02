@@ -1,17 +1,22 @@
+import type { MarketStatus, SettledStatus } from './domain.js'
 import { calculatePoints } from './points.js'
 
-export type PickOutcomeStatus = 'upcoming' | 'pending' | 'won' | 'lost'
+export type ScoredPick =
+  | { status: 'upcoming' | 'pending'; points: null }
+  | { status: SettledStatus; points: number }
 
-export interface ScoredPick {
-  status: PickOutcomeStatus
-  /** Set only once status is 'won' or 'lost'. */
-  points: number | null
+export function isSettled<T extends { status: string }>(scored: T): scored is T & { status: SettledStatus; points: number } {
+  return scored.status === 'won' || scored.status === 'lost'
+}
+
+export function scoreSettledPick(priceAtPick: number, status: SettledStatus): ScoredPick {
+  return { status, points: calculatePoints(priceAtPick, status === 'won') }
 }
 
 export function scorePick(input: {
   outcomeIndex: number
   priceAtPick: number
-  marketStatus: 'scheduled' | 'closed' | 'resolved'
+  marketStatus: MarketStatus
   resolvedOutcomeIndex: number | null
   eventStartTime: Date
   now?: Date
@@ -24,10 +29,5 @@ export function scorePick(input: {
   if (input.marketStatus !== 'resolved' || input.resolvedOutcomeIndex === null) {
     return { status: 'pending', points: null }
   }
-
-  const isCorrect = input.outcomeIndex === input.resolvedOutcomeIndex
-  return {
-    status: isCorrect ? 'won' : 'lost',
-    points: calculatePoints(input.priceAtPick, isCorrect),
-  }
+  return scoreSettledPick(input.priceAtPick, input.outcomeIndex === input.resolvedOutcomeIndex ? 'won' : 'lost')
 }

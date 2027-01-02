@@ -1,9 +1,7 @@
 import { type FastifyPluginAsync } from 'fastify'
 import type { Response as UndiciResponse } from 'undici-types'
 import { auth } from '../../../lib/auth.js'
-
-// Dynamic import: Vercel's CJS bundle can't require() the ESM-only better-auth/node (ERR_REQUIRE_ESM).
-const fromNodeHeadersPromise = import('better-auth/node').then((m) => m.fromNodeHeaders)
+import { toWebHeaders } from '../../../lib/request-headers.js'
 
 const authRoutes: FastifyPluginAsync = async (fastify): Promise<void> => {
   fastify.route({
@@ -11,13 +9,9 @@ const authRoutes: FastifyPluginAsync = async (fastify): Promise<void> => {
     url: '/*',
     async handler(request, reply) {
       try {
-        const fromNodeHeaders = await fromNodeHeadersPromise
-        const url = new URL(request.url, `http://${request.headers.host}`)
-        const headers = fromNodeHeaders(request.headers)
-
-        const req = new Request(url.toString(), {
+        const req = new Request(new URL(request.url, `http://${request.headers.host}`), {
           method: request.method,
-          headers,
+          headers: await toWebHeaders(request),
           ...(request.body ? { body: JSON.stringify(request.body) } : {}),
         })
 

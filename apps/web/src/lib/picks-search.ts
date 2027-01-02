@@ -1,63 +1,67 @@
-import type { PickOutcomeStatus } from '@/lib/api'
+import { MARKET_TYPES, PICK_STATUSES, type MarketType, type PickStatus } from '@pulse/shared'
 
-export const DEFAULT_LIMIT = 20
-export const MAX_LIMIT = 50
-export const RECENT_FORM_COUNT = 14
+const SORT_FIELDS = ['date', 'points', 'odds'] as const
+export type SortField = (typeof SORT_FIELDS)[number]
 
-export type SortField = 'date' | 'points' | 'odds'
-export type SortDir = 'asc' | 'desc'
-export type MarketType = 'moneyline' | 'spreads' | 'totals'
-
+/** The My Picks URL. Anything left out is at its default. */
 export interface MyPicksSearch {
   page?: number
-  limit?: number
   sortBy?: SortField
-  sortDir?: SortDir
-  status?: PickOutcomeStatus
+  sortDir?: 'asc'
+  status?: PickStatus
   league?: string
   marketType?: MarketType
   from?: string
   to?: string
 }
 
-const SORT_FIELDS: SortField[] = ['date', 'points', 'odds']
-const STATUSES: PickOutcomeStatus[] = ['upcoming', 'pending', 'won', 'lost']
-const MARKET_TYPES: MarketType[] = ['moneyline', 'spreads', 'totals']
+export const NO_FILTERS = {
+  league: undefined,
+  marketType: undefined,
+  status: undefined,
+  from: undefined,
+  to: undefined,
+} satisfies Partial<MyPicksSearch>
+
+export function hasActiveFilters(search: MyPicksSearch): boolean {
+  return Object.keys(NO_FILTERS).some((key) => search[key as keyof typeof NO_FILTERS] !== undefined)
+}
+
+function oneOf<T extends string>(options: readonly T[], value: unknown): T | undefined {
+  return options.find((option) => option === value)
+}
+
+function calendarDate(value: unknown): string | undefined {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(`${value}T00:00`)) ? value : undefined
+}
 
 export function validateMyPicksSearch(search: Record<string, unknown>): MyPicksSearch {
-  const page = Math.max(1, Number(search.page) || 1)
-  const limit = Math.min(MAX_LIMIT, Math.max(1, Number(search.limit) || DEFAULT_LIMIT))
-  const sortBy = SORT_FIELDS.includes(search.sortBy as SortField) ? (search.sortBy as SortField) : 'date'
-  const sortDir = search.sortDir === 'asc' ? 'asc' : 'desc'
-  const status = STATUSES.includes(search.status as PickOutcomeStatus) ? (search.status as PickOutcomeStatus) : undefined
-  const marketType = MARKET_TYPES.includes(search.marketType as MarketType) ? (search.marketType as MarketType) : undefined
-  const league = typeof search.league === 'string' ? search.league : undefined
-  const from = typeof search.from === 'string' ? search.from : undefined
-  const to = typeof search.to === 'string' ? search.to : undefined
-
-  return { page, limit, sortBy, sortDir, status, league, marketType, from, to }
+  const page = Math.floor(Number(search.page))
+  const sortBy = oneOf(SORT_FIELDS, search.sortBy)
+  return {
+    page: page > 1 ? page : undefined,
+    sortBy: sortBy === 'date' ? undefined : sortBy,
+    sortDir: oneOf(['asc'], search.sortDir),
+    status: oneOf(PICK_STATUSES, search.status),
+    marketType: oneOf(MARKET_TYPES, search.marketType),
+    league: typeof search.league === 'string' ? search.league : undefined,
+    from: calendarDate(search.from),
+    to: calendarDate(search.to),
+  }
 }
 
-function appendFilterParams(params: URLSearchParams, search: MyPicksSearch): void {
-  if (search.league) params.set('league', search.league)
-  if (search.marketType) params.set('marketType', search.marketType)
-  if (search.from) params.set('from', search.from)
-  if (search.to) params.set('to', search.to)
+// The dates are whole days in the visitor's time zone, both ends included.
+function dayBounds({ from, to }: MyPicksSearch) {
+  return {
+    from: from && new Date(`${from}T00:00`).toISOString(),
+    to: to && new Date(`${to}T23:59:59.999`).toISOString(),
+  }
 }
 
-// Omits table-only params so status/page/sort changes don't refetch analytics.
-export function myPicksAnalyticsSearchToQueryString(search: MyPicksSearch): string {
+export function toQueryString(search: MyPicksSearch): string {
   const params = new URLSearchParams()
-  appendFilterParams(params, search)
-  return params.toString()
-}
-
-export function myPicksSearchToQueryString(search: MyPicksSearch): string {
-  const params = new URLSearchParams()
-  params.set('page', String(search.page ?? 1))
-  params.set('limit', String(search.limit ?? DEFAULT_LIMIT))
-  params.set('sort', `${search.sortBy ?? 'date'}:${search.sortDir ?? 'desc'}`)
-  if (search.status) params.set('status', search.status)
-  appendFilterParams(params, search)
+  for (const [key, value] of Object.entries({ ...search, ...dayBounds(search) })) {
+    if (value !== undefined) params.set(key, String(value))
+  }
   return params.toString()
 }

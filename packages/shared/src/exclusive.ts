@@ -1,13 +1,15 @@
-export const WINNER_MARKET_TYPES = ['moneyline', 'spreads'] as const
+import type { MarketType } from './domain.js'
+
+export const WINNER_MARKET_TYPES: readonly MarketType[] = ['moneyline', 'spreads']
 
 interface GameMarket {
   eventId: string
   marketId: string
-  marketType: string
+  marketType: MarketType
 }
 
-export function isWinnerMarket(marketType: string): boolean {
-  return (WINNER_MARKET_TYPES as readonly string[]).includes(marketType)
+export function isWinnerMarket(marketType: MarketType): boolean {
+  return WINNER_MARKET_TYPES.includes(marketType)
 }
 
 export function cannotHoldBoth(a: GameMarket, b: GameMarket): boolean {

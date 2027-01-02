@@ -2,55 +2,63 @@ import { useEffect, useRef } from "react"
 import { Link } from "@tanstack/react-router"
 import { X } from "lucide-react"
 import { calculateLossPoints, calculateWinPoints, cannotHoldBoth } from "@pulse/shared"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/useAuth"
 import { useMarkets } from "@/hooks/usePicks"
 import { useStaging, type StagedPick } from "@/hooks/usePicksStaging"
 import { teamFill } from "@/lib/color"
-import { MARKET_LABEL, formatPoints } from "@/lib/picks-summary"
+import { MARKET_LABEL, describeOutcome, formatOdds, formatPoints } from "@/lib/picks-format"
 import { LockedIn } from "./locked-in"
 
 const winPoints = (entry: StagedPick) => calculateWinPoints(Number(entry.price))
 const lossPoints = (entry: StagedPick) => calculateLossPoints(Number(entry.price))
-const picksCount = (count: number) => `${count} ${count === 1 ? "pick" : "picks"}`
+
+// Staged prices go stale while the page is open; the latest one stands in until the market locks.
+function useStagedEntries(): StagedPick[] {
+  const { staged } = useStaging()
+  const { data } = useMarkets()
+  const markets = new Map(data?.events.flatMap((e) => e.markets.map((m) => [m.id, m])))
+
+  return [...staged.values()].map((entry) => {
+    const market = markets.get(entry.marketId)
+    if (!market) return entry
+    return { ...entry, price: entry.outcomeIndex === 0 ? market.outcomeAPrice : market.outcomeBPrice }
+  })
+}
 
 function EntryNotes({ entry }: { entry: StagedPick }) {
-  const { errors } = useStaging()
   const { data } = useMarkets()
-  const error = errors.get(entry.marketId)
   const game = data?.events.find(({ event }) => event.id === entry.eventId)
   const rival = game?.markets.find(
     (m) => m.yourPick && cannotHoldBoth(entry, { eventId: entry.eventId, marketId: m.id, marketType: m.marketType }),
   )
-  const rivalTeam = rival?.yourPick?.outcomeIndex === 0 ? rival.outcomeAName : rival?.outcomeBName
 
   return (
     <>
-      {rival ? (
+      {rival?.yourPick ? (
         <div className="mt-1 text-xs text-muted-foreground">
-          Replaces your {rivalTeam} {MARKET_LABEL[rival.marketType].toLowerCase()} pick
+          Replaces your {describeOutcome(rival, rival.yourPick.outcomeIndex)} {MARKET_LABEL[rival.marketType].toLowerCase()} pick
         </div>
       ) : null}
-      {error ? <div className="mt-1 text-xs text-destructive">{error}</div> : null}
+      {entry.error ? <div className="mt-1 text-xs text-destructive">{entry.error}</div> : null}
     </>
   )
 }
 
 function SlipEntry({ entry }: { entry: StagedPick }) {
   const { unstage, isConfirming } = useStaging()
-  const chance = `${(Number(entry.price) * 100).toFixed(1)}%`
 
   return (
     <li className="w-60 shrink-0">
       <div
         className="flex items-center gap-2 rounded-xl py-2 pl-3 text-white motion-safe:animate-[lock-land_0.2s_ease-out]"
-        style={{ backgroundColor: teamFill(entry.teamColor ?? null) }}
+        style={{ backgroundColor: teamFill(entry.teamColor) }}
       >
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm leading-tight font-bold">{entry.outcomeName}</div>
           <div className="truncate text-xs leading-tight" title={entry.eventTitle}>
-            {chance}, {entry.marketType === "totals" ? entry.eventTitle : MARKET_LABEL[entry.marketType]}
+            {formatOdds(entry.price)}, {entry.marketType === "totals" ? entry.eventTitle : MARKET_LABEL[entry.marketType]}
           </div>
         </div>
         <div className="shrink-0 text-right tabular-nums">
@@ -104,9 +112,8 @@ function SlipEntries({ entries }: { entries: StagedPick[] }) {
 }
 
 function SlipTotals({ entries }: { entries: StagedPick[] }) {
-  const { errors } = useStaging()
   const sum = (score: (entry: StagedPick) => number) => formatPoints(entries.reduce((total, e) => total + score(e), 0))
-  const failedCount = entries.filter((e) => errors.has(e.marketId)).length
+  const failedCount = entries.filter((e) => e.error).length
 
   return (
     <div className="whitespace-nowrap tabular-nums max-lg:flex-1 lg:text-right">
@@ -132,16 +139,16 @@ function ConfirmButton({ count }: { count: number }) {
 
   if (!user) {
     return (
-      <Button className={className} nativeButton={false} render={<Link to="/sign-in" />}>
+      <Link to="/sign-in" className={cn(buttonVariants(), className)}>
         <span>
           Sign in<span className="max-sm:hidden"> to confirm</span>
         </span>
-      </Button>
+      </Link>
     )
   }
   return (
     <Button className={className} disabled={isConfirming} onClick={() => void confirmAll()}>
-      {isConfirming ? "Confirming…" : `Confirm ${picksCount(count)}`}
+      {isConfirming ? "Confirming…" : `Confirm ${count} ${count === 1 ? "pick" : "picks"}`}
     </Button>
   )
 }
@@ -149,8 +156,8 @@ function ConfirmButton({ count }: { count: number }) {
 const DOCKED = "rounded-t-2xl border-t border-border bg-card shadow-2xl"
 
 export function PickSlip() {
-  const { staged, lockedIn, isConfirming, clearStaged } = useStaging()
-  const entries = [...staged.values()]
+  const { lockedIn, isConfirming, clearStaged } = useStaging()
+  const entries = useStagedEntries()
   if (entries.length === 0 && lockedIn.length === 0) return null
 
   return (

@@ -12,8 +12,8 @@ pnpm + Turborepo monorepo:
 
 - `apps/web` — React 19 SPA (Vite, TanStack Router + Query, Tailwind v4, shadcn `base-nova` style). Deployed as its own Vercel project (`pulse-v2-web`).
 - `apps/api` — Fastify API (Drizzle ORM + Neon Postgres, better-auth). Deployed as its own Vercel project (`pulse-v2-api`), at `api.playpulse.co`.
-- `packages/shared` — framework-free scoring logic (points formula, settlement, analytics aggregation). Plain `node --test`.
-- `packages/schemas` — Zod schemas, intended as the single source of truth for API validation + types (currently a stub; will eventually generate from Drizzle schema via `drizzle-zod`).
+- `packages/shared` — framework-free domain code: market types and statuses, leagues, scoring, settlement, analytics.
+- `packages/schemas` — the API contract: Zod schemas for what the API accepts, plain types for what it returns. `apps/web` only imports its types, so Zod stays out of the browser bundle.
 
 apps/web and apps/api are two **separate Vercel projects**, not one deployment — `apps/web/vercel.json` rewrites `/api/:path*` to `https://api.playpulse.co/api/:path*` in production, and `vite.config.ts`'s dev-server proxy does the same to `localhost:3000` locally. This keeps the browser on a single same-origin API in both environments (no CORS / cross-site cookies to configure), which is why better-auth's client and cookie config don't need cross-origin handling.
 
@@ -42,15 +42,16 @@ Package-specific notes live alongside their code: see `apps/api/CLAUDE.md` (data
 
 ### Env vars and Turborepo
 
-`turbo.json`'s `build` task has an explicit `env` allowlist (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `INGEST_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `PULSE_PG_*`). Turbo strips any env var not listed here from the build/runtime on Vercel even if it's set in the Vercel project's env store — a new env var must be added to this list or it will silently disappear in production, not just fail loudly.
+`turbo.json` has an explicit `globalEnv` allowlist. Turbo strips any env var not listed there from the build/runtime on Vercel even if it's set in the Vercel project's env store — a new env var must be added to this list or it will silently disappear in production, not just fail loudly.
 
 ### Auth (`apps/api/src/lib/auth.ts`, `apps/web/src/lib/auth-client.ts`)
 
 better-auth, email+OTP (not the default magic-link flow) plus Google OAuth/One Tap, backed by the Drizzle adapter against the schema in `apps/api/src/db/schema.ts` (`user`/`session`/`account`/`verification` tables — auto-generated shape, don't hand-edit without regenerating via better-auth's schema tooling if it drifts). `baseURL` is the public browser-facing origin (`playpulse.co`), not the API origin — better-auth's generated links must point where users actually are. OTPs are sent via Resend (`sendVerificationOTP` in `apps/api/src/lib/auth.ts`), from `auth@playpulse.co` on the verified `playpulse.co` domain.
 
-Sign-up always requires OTP verification before the session is created. Sign-in (`apps/web/src/routes/sign-in.tsx`) tries email+password first and only drops into the OTP step reactively, on an `EMAIL_NOT_VERIFIED` error from `signIn.email` — so the OTP UI (`components/auth/otp-step.tsx`) is shared between both flows rather than being sign-up-specific. `useAuth()` (`apps/web/src/hooks/useAuth.ts`) is the one hook that should be used for session/user state in components — it wraps `authClient.useSession()` alongside the sign-in/up/out/oneTap actions.
+Sign-up always requires OTP verification before the session is created. Sign-in (`apps/web/src/routes/sign-in.tsx`) tries email+password first and only drops into the OTP step reactively, on an `EMAIL_NOT_VERIFIED` error from `signIn.email` — and both flows share `components/auth/auth-page.tsx`. `useAuth()` (`apps/web/src/hooks/useAuth.ts`) is the one hook for session state and signing out, because signing out also has to clear the previous user's cached picks.
 
 ## Conventions
 
 - Comments default to zero. The only acceptable comment is a single line stating an external invariant or constraint the code can't show (e.g. a platform quirk that caused a production incident). Longer rationale belongs in the package `CLAUDE.md` files or `docs/`, not inline.
-- `packages/schemas` is meant to become the shared Zod validation layer consumed by both `apps/api` (via `@fastify/type-provider-zod`) and `apps/web`, generated from `apps/api/src/db/schema.ts` — check whether it's still a stub before assuming schemas exist there.
+- Domain unions (`MarketType`, `PickStatus`, …) and leagues are defined once in `packages/shared/src`. Derive from them, including in the Drizzle schema, instead of retyping the literals.
+- New endpoint: add its request schema and response type to `packages/schemas`, then use both on each side.

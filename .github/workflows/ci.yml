@@ -8,13 +8,6 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    env:
-      # Dummy values: auth.ts calls getDb() at import time, so tests need a well-formed URL.
-      PULSE_PG_DATABASE_URL: postgres://user:pass@localhost:5432/db
-      BETTER_AUTH_SECRET: ci-test-secret
-      BETTER_AUTH_URL: http://localhost:5173
-      GOOGLE_CLIENT_ID: ci-test
-      GOOGLE_CLIENT_SECRET: ci-test
     steps:
       - uses: actions/checkout@v5
 

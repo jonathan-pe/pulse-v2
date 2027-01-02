@@ -15,9 +15,15 @@ Two load-bearing deviations from Fastify defaults, both because of prior product
 
 ### Polymarket ingestion (`src/lib/ingestion/polymarket.ts`, `src/lib/polymarket/gamma-client.ts`)
 
-Pulls sports markets (moneyline/spreads/totals) from Polymarket's Gamma API per league (nba/wnba/mlb/nfl/nhl — fixed rows seeded via `pnpm --filter @pulse/api exec tsx src/db/seed-leagues.ts` or equivalent, not ingested). Two passes per league:
+Pulls sports markets (moneyline/spreads/totals) from Polymarket's Gamma API per league (nba/wnba/mlb/nfl/nhl — fixed rows seeded from `LEAGUES` in `packages/shared` by running the built `dist/db/seed-leagues.js`, not ingested). Two passes per league:
 
 1. **Discovery** — pages `closed=false` events for the league's tag slug, upserts events/teams/markets. Bounded to games starting within `DISCOVERY_WINDOW_DAYS` (14) to avoid writing Polymarket's season-long-open markets months in advance; team identity is anchored to the event's single moneyline market since spread/total markets can list outcomes in either order.
 2. **Recheck** — because discovery only ever queries `closed=false`, a market that resolves would otherwise silently vanish from future discovery queries forever. This pass re-fetches everything still tracked as not-`resolved` in that league and updates status/prices. Uses Gamma's singular `/markets/:id` endpoint (bounded concurrency), one request per market — the batch `/markets?id=` endpoint is implicitly filtered by closed state server-side (no `closed` param behaves like `closed=false`) and silently omits exactly the markets this pass exists to catch, so it can't be used here.
 
 Triggered externally by `.github/workflows/ingest.yml` (cron every 15 min), one GitHub Actions matrix job per league hitting `POST /api/ingest/:league` in parallel, guarded by a shared-secret bearer token (`INGEST_SECRET`) rather than session auth. The unscoped `POST /api/ingest` (all leagues, sequential) exists only for manual/local testing — production always uses the per-league route.
+
+Vercel Fluid compute reuses warm instances across runs, so never cache Gamma responses at module level.
+
+### Tests (`test/`)
+
+`test/support/backend.ts` runs the real app against an in-process Postgres (PGlite) built from the migrations, by answering Neon's HTTP protocol through `fetch`. It also stubs Polymarket and Resend, so tests need no network or env vars. Import it before anything that touches `src/`.

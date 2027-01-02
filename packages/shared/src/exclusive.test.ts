@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cannotHoldBoth } from './exclusive.js'
 
-const moneyline = { eventId: 'e1', marketId: 'm1', marketType: 'moneyline' }
-const spread = { eventId: 'e1', marketId: 'm2', marketType: 'spreads' }
-const otherSpread = { eventId: 'e1', marketId: 'm3', marketType: 'spreads' }
-const total = { eventId: 'e1', marketId: 'm4', marketType: 'totals' }
+const moneyline = { eventId: 'e1', marketId: 'm1', marketType: 'moneyline' } as const
+const spread = { eventId: 'e1', marketId: 'm2', marketType: 'spreads' } as const
+const otherSpread = { eventId: 'e1', marketId: 'm3', marketType: 'spreads' } as const
+const total = { eventId: 'e1', marketId: 'm4', marketType: 'totals' } as const
 
 test('moneyline and spread on the same game exclude each other', () => {
   assert.equal(cannotHoldBoth(moneyline, spread), true)

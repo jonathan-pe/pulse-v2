@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { calculateWinPoints } from "@pulse/shared"
 import { X } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { useStaging, type StagedPick } from "@/hooks/usePicksStaging"
 import { teamFill } from "@/lib/color"
-import { formatPoints } from "@/lib/picks-summary"
+import { formatPoints } from "@/lib/picks-format"
+import { cn } from "@/lib/utils"
 
 export function LockedIn({ picks }: { picks: StagedPick[] }) {
   const { dismissLockedIn } = useStaging()
@@ -44,16 +45,16 @@ export function LockedIn({ picks }: { picks: StagedPick[] }) {
           <li
             key={pick.marketId}
             className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-bold text-white"
-            style={{ backgroundColor: teamFill(pick.teamColor ?? null) }}
+            style={{ backgroundColor: teamFill(pick.teamColor) }}
           >
             <span className="min-w-0 truncate">{pick.outcomeName}</span>
             <span className="shrink-0 tabular-nums">{formatPoints(wins[i]!)}</span>
           </li>
         ))}
       </ul>
-      <Button variant="ghost" className="mt-2 w-full max-lg:h-11" nativeButton={false} render={<Link to="/picks" />}>
+      <Link to="/picks" onClick={dismissLockedIn} className={cn(buttonVariants({ variant: "ghost" }), "mt-2 w-full max-lg:h-11")}>
         See all my picks
-      </Button>
+      </Link>
     </div>
   )
 }

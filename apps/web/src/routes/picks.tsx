@@ -10,7 +10,7 @@ import { PicksFilterBar } from '@/components/picks/picks-filter-bar'
 import { PicksTable } from '@/components/picks/picks-table'
 import { PicksPagination } from '@/components/picks/picks-pagination'
 import { Skeleton } from '@/components/ui/skeleton'
-import { validateMyPicksSearch, type MyPicksSearch, type SortField } from '@/lib/picks-search'
+import { hasActiveFilters, validateMyPicksSearch, type MyPicksSearch, type SortField } from '@/lib/picks-search'
 
 export const Route = createFileRoute('/picks')({
   beforeLoad: async () => {
@@ -28,25 +28,21 @@ function MyPicksPage() {
   const { user } = useAuth()
   const navigate = Route.useNavigate()
   const { data, isPending, isError } = useMyPicks(search)
-  const picks = data?.picks ?? []
 
   function patchSearch(patch: Partial<MyPicksSearch>) {
     navigate({ search: (prev) => ({ ...prev, ...patch }) })
   }
 
   function handleSort(field: SortField) {
-    patchSearch({
-      sortBy: field,
-      sortDir: search.sortBy === field && search.sortDir === 'desc' ? 'asc' : 'desc',
-      page: 1,
-    })
+    const isActive = (search.sortBy ?? 'date') === field
+    patchSearch({ sortBy: field, sortDir: isActive && !search.sortDir ? 'asc' : undefined, page: undefined })
   }
 
-  const hasAnyPicksAtAll = !isPending && data && data.total === 0 && !search.league && !search.marketType && !search.status && !search.from && !search.to
+  const hasNoPicks = data?.total === 0 && !hasActiveFilters(search)
 
   return (
     <div className="mx-auto w-full max-w-[90rem] px-4 py-8">
-      {data && !hasAnyPicksAtAll ? null : <h1 className="mt-0 mb-6 text-2xl font-semibold">My Picks</h1>}
+      {data && !hasNoPicks ? null : <h1 className="mt-0 mb-6 text-2xl font-semibold">My Picks</h1>}
 
       {isPending ? <PicksLoadingSkeleton /> : null}
 
@@ -56,14 +52,14 @@ function MyPicksPage() {
         </div>
       ) : null}
 
-      {hasAnyPicksAtAll ? (
+      {hasNoPicks ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-16 text-center">
           <Inbox className="size-6 text-muted-foreground" strokeWidth={1.5} />
           <p className="text-sm text-muted-foreground">No picks yet — head to a league and pick your first game.</p>
         </div>
       ) : null}
 
-      {data && !hasAnyPicksAtAll ? (
+      {data && !hasNoPicks ? (
         <>
           <PicksHero stats={data.stats} search={search} />
           {user ? <SettledRecap key={user.id} userId={user.id} /> : null}
@@ -77,7 +73,7 @@ function MyPicksPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-card">
-              <PicksTable picks={picks} search={search} onSort={handleSort} />
+              <PicksTable picks={data.picks} search={search} onSort={handleSort} />
               <PicksPagination page={data.page} limit={data.limit} total={data.total} onPageChange={(page) => patchSearch({ page })} />
             </div>
           )}

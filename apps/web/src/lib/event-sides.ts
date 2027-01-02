@@ -1,20 +1,5 @@
-import { formatSpreadLine } from "@/lib/picks-summary"
-import type { EventWithMarkets, MarketWithPick, TeamSummary } from "@/lib/api"
-
-function formatTotalTopLabel(market: MarketWithPick, label: "Over" | "Under"): string {
-  if (market.line === null) return label
-  return `${label} ${market.line}`
-}
-
-export function formatGameTime(iso: string, showDay: boolean): string {
-  const date = new Date(iso)
-  const isToday = date.toDateString() === new Date().toDateString()
-  return date.toLocaleString(undefined, {
-    weekday: showDay && !isToday ? "short" : undefined,
-    hour: "numeric",
-    minute: "2-digit",
-  })
-}
+import type { EventWithMarkets, MarketWithPick, TeamSummary } from "@pulse/schemas"
+import type { MarketType } from "@pulse/shared"
 
 const distanceFromEven = (market: MarketWithPick) => Math.abs(Number(market.outcomeAPrice) - 0.5)
 
@@ -24,7 +9,7 @@ function hasPlaceholderPrices(lines: MarketWithPick[]): boolean {
   return Math.max(...evenSizes) - Math.min(...evenSizes) >= 3
 }
 
-export function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
+function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undefined {
   const picked = lines.find((m) => m.yourPick)
   if (picked || hasPlaceholderPrices(lines)) return picked
   return lines.toSorted(
@@ -32,26 +17,12 @@ export function pickDefaultLine(lines: MarketWithPick[]): MarketWithPick | undef
   )[0]
 }
 
-// Outcome order differs across market types, so prices are matched by outcome name, never index.
-function findOutcomeIndex(market: MarketWithPick | undefined, name: string): 0 | 1 | undefined {
-  if (!market) return undefined
-  if (market.outcomeAName === name) return 0
-  if (market.outcomeBName === name) return 1
-  return undefined
-}
-
-export type MarketType = MarketWithPick["marketType"]
-
 export interface Outcome {
   market: MarketWithPick
   outcomeIndex: 0 | 1
   eventId: string
   eventTitle: string
-  label: string
-  topLabel?: string
-  accentColor?: string | null
-  teamLogoUrl?: string | null
-  tone?: "win" | "destructive"
+  teamColor: string | null
 }
 
 export interface Side {
@@ -64,58 +35,22 @@ export function buildSides({ event, markets }: EventWithMarkets): [Side, Side] {
   const spread = pickDefaultLine(markets.filter((m) => m.marketType === "spreads"))
   const total = pickDefaultLine(markets.filter((m) => m.marketType === "totals"))
 
-  // Totals outcomes are Over/Under, so they never carry team identity.
-  const identitySource = moneyline ?? spread
-  const teamNames = [
-    identitySource?.outcomeAName ?? event.teamA.name,
-    identitySource?.outcomeBName ?? event.teamB.name,
-  ] as const
+  // Outcome order differs across market types, so outcomes are matched by name, never index.
+  function findOutcome(market: MarketWithPick | undefined, name: string, teamColor: string | null): Outcome | undefined {
+    if (!market || (market.outcomeAName !== name && market.outcomeBName !== name)) return undefined
+    return { market, outcomeIndex: market.outcomeAName === name ? 0 : 1, eventId: event.id, eventTitle: event.title, teamColor }
+  }
 
-  function buildSide(row: 0 | 1): Side {
-    const team = row === 0 ? event.teamA : event.teamB
-    const teamName = teamNames[row]
-    const totalName = row === 0 ? "Under" : "Over"
-    const shared = { eventId: event.id, eventTitle: event.title }
-    const teamIdentity = { accentColor: team.color, teamLogoUrl: team.logoUrl }
-
-    const moneylineIndex = findOutcomeIndex(moneyline, teamName)
-    const spreadIndex = findOutcomeIndex(spread, teamName)
-    const totalIndex = findOutcomeIndex(total, totalName)
-    const spreadLabel = spread?.line && spreadIndex !== undefined ? formatSpreadLine(spread.line, spreadIndex) : ""
-    const totalLabel = total ? formatTotalTopLabel(total, totalName) : ""
-
+  function buildSide(team: TeamSummary, totalName: "Under" | "Over"): Side {
     return {
       team,
       outcomes: {
-        moneyline:
-          moneyline && moneylineIndex !== undefined
-            ? { ...shared, ...teamIdentity, market: moneyline, outcomeIndex: moneylineIndex, label: teamName }
-            : undefined,
-        spreads:
-          spread && spreadIndex !== undefined
-            ? {
-                ...shared,
-                ...teamIdentity,
-                market: spread,
-                outcomeIndex: spreadIndex,
-                topLabel: spreadLabel,
-                label: `${teamName} ${spreadLabel}`.trim(),
-              }
-            : undefined,
-        totals:
-          total && totalIndex !== undefined
-            ? {
-                ...shared,
-                market: total,
-                outcomeIndex: totalIndex,
-                topLabel: totalLabel,
-                label: totalLabel,
-                tone: totalName === "Over" ? "win" : "destructive",
-              }
-            : undefined,
+        moneyline: findOutcome(moneyline, team.name, team.color),
+        spreads: findOutcome(spread, team.name, team.color),
+        totals: findOutcome(total, totalName, null),
       },
     }
   }
 
-  return [buildSide(0), buildSide(1)]
+  return [buildSide(event.teamA, "Under"), buildSide(event.teamB, "Over")]
 }

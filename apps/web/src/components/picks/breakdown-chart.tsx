@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
-import { formatPercent, formatPoints } from '@/lib/picks-summary'
-import type { GroupBreakdown } from '@/lib/api'
+import { formatPercent, formatPoints, pointsColor } from '@/lib/picks-format'
+import type { GroupBreakdown } from '@pulse/shared'
 
 export function BreakdownChart({ data }: { data: GroupBreakdown[] }) {
   return (
@@ -17,7 +17,7 @@ export function BreakdownChart({ data }: { data: GroupBreakdown[] }) {
             <span>
               {group.won} won, {group.lost} lost
             </span>
-            <span className={cn('font-semibold', group.points >= 0 ? 'text-win' : 'text-loss')}>{formatPoints(group.points)} pts</span>
+            <span className={cn('font-semibold', pointsColor(group.points))}>{formatPoints(group.points)} pts</span>
           </span>
         </li>
       ))}

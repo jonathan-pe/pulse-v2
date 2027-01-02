@@ -19,8 +19,6 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        ember:
-          "bg-ember/15 font-mono font-bold tracking-wide text-ember uppercase [a]:hover:bg-ember/25",
       },
     },
     defaultVariants: {
@@ -51,16 +49,4 @@ function Badge({
   })
 }
 
-// The same ping motif as the logo mark's Ember dot — reused wherever
-// something is happening right now (a live game, a fresh pick), rather than
-// inventing a different "new"/"live" visual per use site.
-function LiveDot({ className }: { className?: string }) {
-  return (
-    <span className={cn("relative flex size-1.5", className)}>
-      <span className="absolute inline-flex size-full animate-ping rounded-full bg-ember opacity-75" />
-      <span className="relative inline-flex size-1.5 rounded-full bg-ember" />
-    </span>
-  )
-}
-
-export { Badge, badgeVariants, LiveDot }
+export { Badge, badgeVariants }
