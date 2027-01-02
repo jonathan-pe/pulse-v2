@@ -1,52 +1,26 @@
-import { useMemo } from 'react'
-import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts'
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
-import { formatPercent } from '@/lib/picks-summary'
+import { cn } from '@/lib/utils'
+import { formatPercent, formatPoints } from '@/lib/picks-summary'
 import type { GroupBreakdown } from '@/lib/api'
 
-const chartConfig = {
-  winRate: { label: 'Win rate', color: 'var(--color-primary)' },
-} satisfies ChartConfig
-
-// Single hue: --chart-1..5 is a lightness ramp, not a categorical palette, so labels carry identity.
-export function BreakdownChart({ data, formatLabel }: { data: GroupBreakdown[]; formatLabel?: (label: string) => string }) {
-  const sorted = useMemo(() => [...data].sort((a, b) => b.winRate - a.winRate), [data])
-
+export function BreakdownChart({ data }: { data: GroupBreakdown[] }) {
   return (
-    <ChartContainer config={chartConfig} className="aspect-auto w-full" style={{ height: Math.max(120, sorted.length * 44) }}>
-      <BarChart data={sorted} layout="vertical" margin={{ left: 4, right: 36, top: 4, bottom: 4 }}>
-        <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-        <XAxis type="number" domain={[0, 1]} hide />
-        <YAxis
-          type="category"
-          dataKey="label"
-          tickFormatter={(value: string) => formatLabel?.(value) ?? value}
-          tickLine={false}
-          axisLine={false}
-          width={90}
-        />
-        <ChartTooltip
-          cursor={{ fill: 'var(--color-muted)', opacity: 0.3 }}
-          content={
-            <ChartTooltipContent
-              hideLabel
-              formatter={(_value, _name, item) => {
-                const group = item.payload as GroupBreakdown
-                return [`${formatPercent(group.winRate)} win rate — ${group.won}–${group.lost}`, '']
-              }}
-            />
-          }
-        />
-        <Bar dataKey="winRate" fill="var(--color-winRate)" radius={4} isAnimationActive={false}>
-          <LabelList
-            dataKey="winRate"
-            position="right"
-            formatter={(value) => (typeof value === 'number' ? formatPercent(value) : '')}
-            className="fill-muted-foreground"
-            fontSize={11}
-          />
-        </Bar>
-      </BarChart>
-    </ChartContainer>
+    <ul className="m-0 flex list-none flex-col gap-4 p-0">
+      {data.toSorted((a, b) => b.winRate - a.winRate).map((group) => (
+        <li key={group.key} className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-3 text-sm tabular-nums">
+          <span className="font-semibold">{group.label}</span>
+          <span aria-hidden className="relative h-3.5 rounded-full bg-secondary">
+            <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${group.winRate * 100}%` }} />
+            <span className="absolute -inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
+          </span>
+          <strong className="w-10 text-right">{formatPercent(group.winRate)}</strong>
+          <span className="col-start-2 col-end-4 mt-1 flex justify-between text-xs text-muted-foreground">
+            <span>
+              {group.won} won, {group.lost} lost
+            </span>
+            <span className={cn('font-semibold', group.points >= 0 ? 'text-win' : 'text-loss')}>{formatPoints(group.points)} pts</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

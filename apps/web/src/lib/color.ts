@@ -49,6 +49,10 @@ function toCss(rgb: Rgb): string {
   return `rgb(${rgb.map(Math.round).join(" ")})`
 }
 
+export function teamFill(color: string | null): string {
+  return toCss(darkenForWhiteText(parseHex(color ?? "") ?? FALLBACK_FILL))
+}
+
 export function matchupFills(left: string | null, right: string | null): [string, string] {
   const a = darkenForWhiteText(parseHex(left ?? "") ?? FALLBACK_FILL)
   const b = darkenForWhiteText(parseHex(right ?? "") ?? FALLBACK_FILL)

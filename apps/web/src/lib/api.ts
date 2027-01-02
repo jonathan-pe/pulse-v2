@@ -35,7 +35,7 @@ export interface EventWithMarkets {
 export type PickOutcomeStatus = 'upcoming' | 'pending' | 'won' | 'lost'
 
 export interface PickResult {
-  pick: { id: string; outcomeIndex: number; priceAtPick: string; createdAt: string }
+  pick: { id: string; outcomeIndex: number; priceAtPick: string; createdAt: string; settledAt: string | null }
   market: {
     id: string
     marketType: 'moneyline' | 'spreads' | 'totals'

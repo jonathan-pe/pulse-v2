@@ -22,10 +22,12 @@ export interface StagedPick {
 interface StagingContextValue {
   staged: Map<string, StagedPick>
   errors: Map<string, string>
+  lockedIn: StagedPick[]
   isConfirming: boolean
   stage: (pick: StagedPick) => void
   unstage: (marketId: string) => void
   clearStaged: () => void
+  dismissLockedIn: () => void
   confirmAll: () => Promise<void>
 }
 
@@ -35,9 +37,11 @@ export function StagingProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [staged, setStaged] = useState<Map<string, StagedPick>>(new Map())
   const [errors, setErrors] = useState<Map<string, string>>(new Map())
+  const [lockedIn, setLockedIn] = useState<StagedPick[]>([])
   const [isConfirming, setIsConfirming] = useState(false)
 
   function stage(entry: StagedPick) {
+    setLockedIn([])
     const rivals = [...staged.values()].filter((other) => cannotHoldBoth(other, entry)).map((other) => other.marketId)
     setErrors((prev) => {
       const next = new Map(prev)
@@ -76,6 +80,10 @@ export function StagingProvider({ children }: { children: ReactNode }) {
     setErrors(new Map())
   }
 
+  function dismissLockedIn() {
+    setLockedIn([])
+  }
+
   // A leg can fail on its own (e.g. its market locked mid-confirm) without blocking the rest.
   async function confirmAll() {
     const entries = [...staged.entries()]
@@ -83,15 +91,17 @@ export function StagingProvider({ children }: { children: ReactNode }) {
     setIsConfirming(true)
     const results = await Promise.allSettled(
       entries.map(([marketId, entry]) =>
-        apiFetch('/picks', { method: 'POST', body: JSON.stringify({ marketId, outcomeIndex: entry.outcomeIndex }) }),
+        apiFetch<{ pick: { priceAtPick: string } }>('/picks', { method: 'POST', body: JSON.stringify({ marketId, outcomeIndex: entry.outcomeIndex }) }),
       ),
     )
     const succeededIds = new Set<string>()
+    const confirmed: StagedPick[] = []
     const failedById = new Map<string, string>()
     results.forEach((result, i) => {
-      const marketId = entries[i][0]
+      const [marketId, entry] = entries[i]
       if (result.status === 'fulfilled') {
         succeededIds.add(marketId)
+        confirmed.push({ ...entry, price: result.value.pick.priceAtPick })
       } else {
         failedById.set(marketId, result.reason instanceof Error ? result.reason.message : 'Could not confirm this pick.')
       }
@@ -109,12 +119,13 @@ export function StagingProvider({ children }: { children: ReactNode }) {
       for (const [id, message] of failedById) next.set(id, message)
       return next
     })
+    setLockedIn(confirmed)
     setIsConfirming(false)
     void queryClient.invalidateQueries({ queryKey: marketsQueryKey })
   }
 
   return (
-    <StagingContext.Provider value={{ staged, errors, isConfirming, stage, unstage, clearStaged, confirmAll }}>
+    <StagingContext.Provider value={{ staged, errors, lockedIn, isConfirming, stage, unstage, clearStaged, dismissLockedIn, confirmAll }}>
       {children}
     </StagingContext.Provider>
   )

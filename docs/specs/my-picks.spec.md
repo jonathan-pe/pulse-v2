@@ -8,6 +8,7 @@ Making picks is only half the fun. The other half is coming back to see how they
 
 - User can see every pick they've made, with its result and points.
 - User sees a summary of their pick stats
+- User sees what settled since their last visit
 - User sees charts which help analyze the pick performance
 - User can filter their picks
 - User can sort their picks
@@ -43,20 +44,36 @@ See [glossary](../glossary.md) for pick status (Upcoming, Pending, Won, Lost), s
 
 ### User sees a summary of their pick stats
 
-- Three tiles:
-  - **Win rate:** won ÷ (won + lost) as a whole percentage, captioned "W–L settled" (e.g. "7–3 settled"). It shows "—" and "No settled picks yet" when nothing has settled.
-  - **Total points:** the sum of points on settled picks, signed with one decimal. It's green when positive, red when negative, and neutral at zero.
-  - **Streak:** the number of consecutive same-result settled picks, counting back from the most recent game. It's captioned "wins in a row" (green) or "losses in a row" (red), and shows "—" and "No streak yet" when nothing has settled.
-- Upcoming and Pending picks never count toward any tile.
-- Tiles follow the league, market type, and date filters, but **not** the result filter. Filtering to "Won" doesn't turn the win rate into 100%.
+- The page opens with four figures:
+  - **Total points:** the largest thing on the page. The sum of points on settled picks, signed with one decimal. It's green when positive, red when negative, and a neutral "0.0" when nothing has settled.
+  - **Record:** won–lost (e.g. "42–29").
+  - **Win rate:** won ÷ (won + lost) as a whole percentage.
+  - **Current streak:** the number of consecutive same-result settled picks, counting back from the most recent game (e.g. "4 wins" in green, "2 losses" in red).
+  - Record, win rate, and streak show "—" when nothing has settled.
+- Under them, the pulse line from the home page draws the 24 most recent settled picks. It's hidden when nothing has settled.
+- Upcoming and Pending picks never count toward any figure.
+- The figures and pulse line follow the league, market type, and date filters, but **not** the result filter. Filtering to "Won" doesn't turn the win rate into 100%.
+
+### User sees what settled since their last visit
+
+- "Settled since your last visit" shows one ticket per pick that settled after the previous visit: the pick, its market and odds, Won or Lost, the matchup, the final score (once known), and the points.
+- The heading also gives the won and lost count and the points they add up to.
+- Up to 6 tickets show, latest game first. If there are more: "And N more in the list below."
+- Opening the page again within 30 minutes counts as the same visit, so a refresh doesn't clear the tickets.
+- The last visit is remembered per browser, not per account. On the first visit from a browser it shows the last 7 days, headed "Settled this week".
+- It ignores the page's filters, and it's hidden when nothing has settled.
 
 ### User sees charts which help analyze the pick performance
 
 - Three charts:
   - **Points over time:** running total of points across settled picks, ordered by game date, with a dashed zero line. The tooltip shows the date and the running total.
-  - **Win rate by league:** one bar per league with settled picks, sorted highest win rate first, each labeled with its percentage. The tooltip shows win rate & W–L
-  - **Win rate by market type:** the same chart for Moneyline, Spread, and Total.
-- Charts follow the league, market type, and date filters, but not the result filter, the same as the tiles.
+  - **Win rate by league:** one bar per league with settled picks, sorted highest win rate first, with a line marking 50%. Each shows its win rate, won and lost count, and points.
+  - **Win rate by bet type:** the same chart for Moneylines, Spreads, and Totals.
+- The two win rate charts are titled with what stands out, judged by points, because a high win rate on favorites can still lose points (see [scoring](scoring.spec.md)):
+  - League: "NFL earns you the most", when the best league is above zero.
+  - Bet type: "Totals cost you the most" when the worst type is below zero, otherwise "Moneylines earn you the most".
+  - Only groups with at least 5 settled picks count, and there must be at least two of them. Otherwise the title is "Win rate by league" or "Win rate by bet type".
+- Charts follow the league, market type, and date filters, but not the result filter, the same as the figures.
 - With no settled picks in the current filters: "Charts appear once your first pick settles."
 - If charts fail to load, the chart area is hidden. The rest of the page still works.
 
@@ -70,7 +87,7 @@ See [glossary](../glossary.md) for pick status (Upcoming, Pending, Won, Lost), s
 - Each filter takes one value at a time.
 - "Clear" appears when any filter is active and resets all of them.
 - Changing any filter returns to page 1.
-- With picks, but none matching the filters: "No picks match these filters." Tiles and charts still show for the non-result filters.
+- With picks, but none matching the filters: "No picks match these filters." Figures and charts still show for the non-result filters.
 - Filters, sort, and page live in the URL, so refresh, back/forward, and shared links keep them.
 
 ### User can sort their picks
@@ -89,6 +106,6 @@ See [glossary](../glossary.md) for pick status (Upcoming, Pending, Won, Lost), s
 ### User can remove an upcoming pick
 
 - Only rows with an Upcoming result have a remove action.
-- Removing asks for confirmation first. On confirm, the row disappears, and tiles, charts, and totals update.
+- Removing asks for confirmation first. On confirm, the row disappears, and figures and charts update.
 - If the game started in the meantime, removal fails with a message that the pick is locked. The row then shows as Pending.
 - Removal behavior is the same as removing from the game card (see [sports-predictions](sports-predictions.spec.md)).

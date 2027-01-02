@@ -209,7 +209,7 @@ export async function settlePicksForMarket(marketId: string, resolvedOutcomeInde
 }
 
 export interface PickResult {
-  pick: { id: string; outcomeIndex: number; priceAtPick: string; createdAt: Date }
+  pick: { id: string; outcomeIndex: number; priceAtPick: string; createdAt: Date; settledAt: Date | null }
   market: {
     id: string
     marketType: 'moneyline' | 'spreads' | 'totals'

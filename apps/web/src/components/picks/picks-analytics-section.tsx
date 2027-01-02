@@ -1,10 +1,12 @@
-import { BarChart3 } from 'lucide-react'
 import { useMyPicksAnalytics } from '@/hooks/usePicks'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PointsOverTimeChart } from './points-over-time-chart'
 import { BreakdownChart } from './breakdown-chart'
+import { leagueInsight, marketInsight } from '@/lib/picks-insights'
+import { cn } from '@/lib/utils'
 import type { MyPicksSearch } from '@/lib/picks-search'
+
+const MARKET_TYPE_LABEL: Record<string, string> = { moneyline: 'Moneylines', spreads: 'Spreads', totals: 'Totals' }
 
 function ChartCard({
   title,
@@ -18,18 +20,12 @@ function ChartCard({
   children: React.ReactNode
 }) {
   return (
-    <Card size="sm" className={className}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{caption}</CardDescription>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className={cn('min-w-0 rounded-2xl bg-card px-5 py-5 shadow-sm sm:px-6', className)}>
+      <h2 className="my-0 text-xl leading-tight font-bold tracking-tight">{title}</h2>
+      <p className="pt-1 pb-5 text-sm text-muted-foreground">{caption}</p>
+      {children}
+    </section>
   )
-}
-
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
 export function PicksAnalyticsSection({ search }: { search: MyPicksSearch }) {
@@ -37,9 +33,9 @@ export function PicksAnalyticsSection({ search }: { search: MyPicksSearch }) {
 
   if (isPending) {
     return (
-      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-56 rounded-xl md:first:col-span-2" />
+          <Skeleton key={i} className="h-56 rounded-2xl md:last:col-span-2" />
         ))}
       </div>
     )
@@ -47,41 +43,24 @@ export function PicksAnalyticsSection({ search }: { search: MyPicksSearch }) {
 
   if (isError || !data) return null
 
-  const hasAnySettled = data.pointsOverTime.length > 0
-
-  if (!hasAnySettled) {
-    return (
-      <div className="mb-5 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-10 text-center">
-        <BarChart3 className="size-5 text-muted-foreground" strokeWidth={1.5} />
-        <p className="text-sm text-muted-foreground">Charts appear once your first pick settles.</p>
-      </div>
-    )
+  if (data.pointsOverTime.length === 0) {
+    return <p className="pb-10 text-sm text-muted-foreground">Charts appear once your first pick settles.</p>
   }
 
+  const byMarketType = data.byMarketType.map((group) => ({ ...group, label: MARKET_TYPE_LABEL[group.key] ?? group.label }))
+
   return (
-    <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-      <ChartCard
-        title="Points over time"
-        caption="Running total from settled picks, chronologically"
-        className="md:col-span-2"
-      >
+    <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <ChartCard title={leagueInsight(data.byLeague) ?? 'Win rate by league'} caption="Win rate by league. The line marks 50%.">
+        <BreakdownChart data={data.byLeague} />
+      </ChartCard>
+
+      <ChartCard title={marketInsight(byMarketType) ?? 'Win rate by bet type'} caption="Win rate by bet type. The line marks 50%.">
+        <BreakdownChart data={byMarketType} />
+      </ChartCard>
+
+      <ChartCard title="Points over time" caption="Your running total, by game date." className="md:col-span-2">
         <PointsOverTimeChart data={data.pointsOverTime} />
-      </ChartCard>
-
-      <ChartCard title="Win rate by league" caption="Sorted by win rate, most to least">
-        {data.byLeague.length > 0 ? (
-          <BreakdownChart data={data.byLeague} />
-        ) : (
-          <p className="py-6 text-center text-xs text-muted-foreground">No settled picks yet</p>
-        )}
-      </ChartCard>
-
-      <ChartCard title="Win rate by market type" caption="Moneyline, spreads, and totals compared">
-        {data.byMarketType.length > 0 ? (
-          <BreakdownChart data={data.byMarketType} formatLabel={capitalize} />
-        ) : (
-          <p className="py-6 text-center text-xs text-muted-foreground">No settled picks yet</p>
-        )}
       </ChartCard>
     </div>
   )

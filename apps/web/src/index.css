@@ -288,6 +288,15 @@ p {
   }
 }
 
+@keyframes lock-land {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 @keyframes pulse-reveal {
   from {
     clip-path: inset(0 100% 0 0);

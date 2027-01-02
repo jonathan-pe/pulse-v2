@@ -13,15 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { TeamBadge } from '@/components/picks/team-badge'
 import { cn } from '@/lib/utils'
-import { formatDate, formatPoints } from '@/lib/picks-summary'
+import { MARKET_LABEL, formatDate, formatFinalScore, formatPoints, pickDescription } from '@/lib/picks-summary'
 import type { PickOutcomeStatus, PickResult } from '@/lib/api'
 import type { MyPicksSearch, SortField } from '@/lib/picks-search'
-
-const MARKET_LABEL = {
-  moneyline: 'Moneyline',
-  spreads: 'Spread',
-  totals: 'Total',
-} as const
 
 const STATUS_LABEL: Record<PickOutcomeStatus, string> = {
   upcoming: 'Upcoming',
@@ -37,29 +31,8 @@ const STATUS_CLASS: Record<PickOutcomeStatus, string> = {
   lost: 'bg-loss/15 text-loss',
 }
 
-function pickDescription(result: PickResult): string {
-  const { market, pick } = result
-  const outcomeName = pick.outcomeIndex === 0 ? market.outcomeAName : market.outcomeBName
-  if (market.marketType === 'totals') {
-    return `${outcomeName} ${market.line ?? ''}`.trim()
-  }
-  if (market.marketType === 'spreads' && market.line !== null) {
-    return `${outcomeName} ${market.line}`.trim()
-  }
-  return outcomeName
-}
-
 function formatOdds(priceAtPick: string): string {
   return `${Math.round(Number(priceAtPick) * 100)}%`
-}
-
-function formatFinalScore(result: PickResult): string | null {
-  const { teamAScore, teamBScore } = result.event
-  if (teamAScore === null || teamBScore === null) return null
-  if (result.market.marketType === 'totals') {
-    return String(teamAScore + teamBScore)
-  }
-  return `${teamAScore}–${teamBScore}`
 }
 
 // Sort state only — filtering, pagination and row order are server-driven via the URL.
